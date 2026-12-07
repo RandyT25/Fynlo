@@ -44,8 +44,10 @@ export function GoalsContent() {
 
   const fetchGoals = useCallback(async () => {
     setIsLoading(true)
-    const { data } = await supabase.from('goals').select('*').is('deleted_at', null).order('priority', { ascending: false }).order('created_at', { ascending: false })
-    setGoals(data ?? [])
+    const { data } = await supabase.from('goals').select('*, account:accounts(balance)').is('deleted_at', null).order('priority', { ascending: false }).order('created_at', { ascending: false })
+    // A goal tied to an account tracks that account's balance.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    setGoals((data ?? []).map((g: any) => g.account ? { ...g, current_amount: Number(g.account.balance) } : g))
     setIsLoading(false)
   }, [])
 
@@ -148,7 +150,7 @@ export function GoalsContent() {
                     >
                       <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
                     </button>
-                    {!goal.is_completed && (
+                    {!goal.is_completed && !goal.account_id && (
                       <button
                         onClick={() => { setContributeGoal(goal); setContributeAmount(0) }}
                         className="w-8 h-8 rounded-full flex items-center justify-center active:opacity-70"

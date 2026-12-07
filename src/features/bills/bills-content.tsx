@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { format, startOfMonth, endOfMonth } from 'date-fns'
 import { toast } from 'sonner'
+import { CircleCheck } from 'lucide-react'
 import { AmountInput } from '@/components/ui/amount-input'
 import { LoadingPage } from '@/components/shared/loading-spinner'
 import { useCurrency } from '@/hooks/use-currency'
@@ -10,6 +11,7 @@ import { useCurrencySymbol } from '@/hooks/use-currency-symbol'
 import { getDataClient } from '@/lib/supabase/any-client'
 import { useAuthStore } from '@/store/auth.store'
 import { formatCurrency } from '@/lib/utils/format'
+import { cn } from '@/lib/utils'
 
 type Bill = {
   id: string; account_id: string; to_account_id: string | null; category_id: string | null
@@ -70,27 +72,58 @@ export function BillsContent() {
     return next
   })
 
+  const GROUPS = [['income', 'Income'], ['expense', 'Bills'], ['transfer', 'Savings']] as const
+  const out = due.filter(b => b.type !== 'income').reduce((s, b) => s + amountOf(b), 0)
+  const done = bills.filter(b => paid.has(b.id)).length
+
   return (
-    <div className="px-4 py-4 space-y-3">
-      <p className="text-sm text-muted-foreground">{format(new Date(), 'MMMM yyyy')}. Untick anything not paid yet.</p>
-      {bills.length === 0 && <p className="text-sm">No monthly items yet.</p>}
-      {bills.map(b => (
-        <div key={b.id} className="rounded-2xl border bg-card p-3 space-y-2">
-          <label className="flex items-center gap-3 text-sm font-semibold">
-            <input type="checkbox" className="w-5 h-5" disabled={paid.has(b.id)}
-              checked={paid.has(b.id) || !skipped.has(b.id)} onChange={() => toggle(b.id)} />
-            <span className="flex-1">{b.description}</span>
-            {paid.has(b.id) && <span className="text-green-600">Recorded ✓</span>}
-          </label>
-          {!paid.has(b.id) && (
-            <AmountInput value={amountOf(b)} onChange={v => setAmounts(a => ({ ...a, [b.id]: v }))} currency={currency} currencySymbol={symbol} />
-          )}
+    <div className="px-4 pb-4 space-y-4">
+      <div>
+        <p className="text-sm text-muted-foreground">{format(new Date(), 'MMMM yyyy')} · {done} of {bills.length} recorded</p>
+        <div className="mt-2 h-1.5 rounded-full bg-muted overflow-hidden">
+          <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${bills.length ? (done / bills.length) * 100 : 0}%` }} />
         </div>
-      ))}
+      </div>
+      {bills.length === 0 && <p className="text-sm">No monthly items yet.</p>}
+
+      {GROUPS.map(([type, title]) => {
+        const rows = bills.filter(b => b.type === type)
+        if (!rows.length) return null
+        return (
+          <section key={type}>
+            <h2 className="mb-1.5 flex justify-between text-xs font-semibold text-muted-foreground">
+              <span>{title}</span>
+              <span className="tabular-nums">{formatCurrency(rows.reduce((s, b) => s + amountOf(b), 0), currency)}</span>
+            </h2>
+            <ul className="rounded-3xl bg-card card-elevated divide-y divide-border/60">
+              {rows.map(b => (
+                <li key={b.id} className="flex items-center gap-2 pl-1 pr-3 min-h-14">
+                  <label className="flex flex-1 min-w-0 items-center cursor-pointer">
+                    <span className="w-11 h-11 flex items-center justify-center shrink-0">
+                      {paid.has(b.id)
+                        ? <CircleCheck className="w-5 h-5 text-emerald-500" aria-label="Recorded" />
+                        : <input type="checkbox" className="w-5 h-5 accent-blue-600" checked={!skipped.has(b.id)} onChange={() => toggle(b.id)} />}
+                    </span>
+                    <span className={cn('truncate text-sm font-semibold', (paid.has(b.id) || skipped.has(b.id)) && 'text-muted-foreground')}>{b.description}</span>
+                  </label>
+                  {paid.has(b.id)
+                    ? <span className="text-xs font-semibold text-emerald-600">Recorded</span>
+                    : <AmountInput value={amountOf(b)} onChange={v => setAmounts(a => ({ ...a, [b.id]: v }))} currency={currency} currencySymbol={symbol}
+                        className="w-36 shrink-0 !border-transparent !bg-muted/60 [&>span]:hidden [&_input]:!text-sm [&_input]:text-right [&_input]:tabular-nums" />}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      })}
+
       {due.length > 0 && (
-        <button onClick={record} disabled={saving} className="w-full rounded-2xl gradient-primary text-white font-semibold py-4">
-          Record {due.length} · {formatCurrency(due.filter(b => b.type !== 'income').reduce((s, b) => s + amountOf(b), 0), currency)} out
-        </button>
+        <div className="sticky z-20 -mx-1" style={{ bottom: 'calc(6rem + env(safe-area-inset-bottom, 0px))' }}>
+          <button onClick={record} disabled={saving} className="w-full rounded-2xl gradient-primary text-white py-3 shadow-xl shadow-blue-900/25 disabled:opacity-60">
+            <span className="block font-semibold">{saving ? 'Saving…' : `Record ${due.length} ${due.length === 1 ? 'item' : 'items'}`}</span>
+            <span className="block text-xs text-white/80 tabular-nums">{formatCurrency(out, currency)} bills and savings</span>
+          </button>
+        </div>
       )}
     </div>
   )

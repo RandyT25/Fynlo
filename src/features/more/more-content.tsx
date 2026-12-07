@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { PiggyBank, Target, CreditCard, Repeat2, Calendar, Users, ListChecks, ShoppingCart, Settings, Bell, LogOut } from 'lucide-react'
+import { PiggyBank, Wallet, ReceiptText, Target, CreditCard, Repeat2, Calendar, Users, ListChecks, ShoppingCart, Settings, Bell, LogOut } from 'lucide-react'
 import { useAuthStore } from '@/store/auth.store'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 
@@ -9,6 +9,8 @@ const SECTIONS = [
   {
     title: 'Finance',
     items: [
+      { href: '/accounts', icon: Wallet, label: 'Wallet', subtitle: 'Your accounts', color: '#2563EB', bg: '#2563EB20' },
+      { href: '/bills', icon: ReceiptText, label: 'Monthly bills', subtitle: 'Record in one tap', color: '#0D9488', bg: '#0D948820' },
       { href: '/budgets', icon: PiggyBank, label: 'Budgets', subtitle: 'Monthly limits', color: '#22C55E', bg: '#22C55E20' },
       { href: '/goals', icon: Target, label: 'Goals', subtitle: 'Save towards targets', color: '#3B82F6', bg: '#3B82F620' },
       { href: '/subscriptions', icon: CreditCard, label: 'Subscriptions', subtitle: 'Recurring bills', color: '#8B5CF6', bg: '#8B5CF620' },
@@ -36,7 +38,7 @@ export function MoreContent() {
   return (
     <div className="px-4 pt-4 pb-6 space-y-6">
       {/* Profile card */}
-      <div className="relative overflow-hidden flex items-center gap-4 p-4 gradient-primary rounded-3xl">
+      <div className="relative overflow-hidden flex items-center gap-4 p-4 gradient-hero rounded-3xl">
         <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-white/5 -translate-y-12 translate-x-8 pointer-events-none" />
         <Avatar className="w-14 h-14 ring-2 ring-white/30 shrink-0">
           <AvatarImage src={profile?.avatar_url ?? undefined} />

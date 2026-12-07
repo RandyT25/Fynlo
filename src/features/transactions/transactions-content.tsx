@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { Plus, Search, X, BarChart2 } from 'lucide-react'
+import { Plus, Search, X, BarChart2, PencilLine } from 'lucide-react'
 import { format, startOfMonth, endOfMonth, subMonths, isSameMonth, parseISO, isToday, isYesterday } from 'date-fns'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -214,15 +214,15 @@ export function TransactionsContent() {
 
       {/* FAB */}
       <button
-        className="fixed z-40 w-14 h-14 rounded-full gradient-primary text-white flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+        className="fixed z-40 h-12 px-5 gap-2 rounded-full bg-card text-foreground border text-sm font-semibold flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
         style={{
-          bottom: 'calc(5.5rem + env(safe-area-inset-bottom, 0px))',
-          right: '1rem',
-          boxShadow: '0 4px 24px rgba(37,99,235,0.45), 0 2px 8px rgba(0,0,0,0.2)',
+          bottom: 'calc(6.25rem + env(safe-area-inset-bottom, 0px))',
+          right: 'max(1rem, calc(50% - 199px))',
+          boxShadow: '0 6px 20px rgba(0,0,0,0.14)',
         }}
         onClick={() => setShowAdd(true)}
       >
-        <Plus className="w-6 h-6" strokeWidth={2.5} />
+        <PencilLine className="w-4 h-4" /> Full entry
       </button>
 
       {/* Add sheet */}

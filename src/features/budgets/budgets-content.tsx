@@ -119,7 +119,7 @@ export function BudgetsContent() {
     <div className="px-4 pt-4 pb-28">
       {/* Summary */}
       <div className="flex gap-3 mb-5">
-        <div className="flex-1 gradient-primary rounded-2xl p-4 text-white">
+        <div className="flex-1 gradient-hero rounded-2xl p-4 text-white">
           <p className="text-white/70 text-xs mb-1">Budgeted</p>
           <p className="text-2xl font-bold">{formatCurrency(totalBudgeted, currency)}</p>
         </div>

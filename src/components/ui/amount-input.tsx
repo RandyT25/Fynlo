@@ -88,8 +88,8 @@ export function AmountInput({
 
   // Sync if external value changes (e.g., form reset)
   useEffect(() => {
-    if (prevValue.current !== value && value === 0) {
-      setDisplay('')
+    if (prevValue.current !== value) {
+      setDisplay(initDisplay())
       prevValue.current = value
     }
   }, [value])
@@ -125,12 +125,13 @@ export function AmountInput({
       </span>
       <input
         type="text"
+        aria-label="Amount"
         autoFocus={autoFocus}
         inputMode={wholeParts ? 'numeric' : 'decimal'}
         placeholder={placeholder}
         value={display}
         onChange={handleChange}
-        className="flex-1 px-3 py-2 text-lg font-semibold bg-transparent outline-none placeholder:text-muted-foreground/50"
+        className="flex-1 min-w-0 w-full px-3 py-2 text-lg font-semibold bg-transparent outline-none placeholder:text-muted-foreground/50"
       />
     </div>
   )

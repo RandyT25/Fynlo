@@ -151,7 +151,7 @@ export function AnalyticsContent() {
     <div className="flex flex-col min-h-full pb-6">
 
       {/* Hero summary */}
-      <div className="gradient-primary px-5 pt-5 pb-7 rounded-b-[2rem]">
+      <div className="gradient-hero text-white px-5 pt-5 pb-7 rounded-b-[2rem]">
         <p className="text-white/60 text-xs font-medium mb-1">Period Balance</p>
         {isLoading
           ? <Skeleton className="h-9 w-40 bg-white/20 mb-3" />
