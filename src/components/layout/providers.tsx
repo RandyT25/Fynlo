@@ -78,7 +78,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         // No session on a signed-in screen: clear the stale cookie and go to login
         // instead of spinning forever.
-        if (event === 'INITIAL_SESSION' && !session && !/^\/(login|signup|forgot-password)?$/.test(window.location.pathname)) {
+        if (event === 'INITIAL_SESSION' && !session && !/^\/(login|signup|forgot-password|reset-password)?$/.test(window.location.pathname)) {
           window.location.assign('/auth/signout')
           return
         }
