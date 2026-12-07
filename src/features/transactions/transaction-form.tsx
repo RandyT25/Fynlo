@@ -8,7 +8,8 @@ import { toast } from 'sonner'
 import { getDataClient } from '@/lib/supabase/any-client'
 import { useAuthStore } from '@/store/auth.store'
 import { transactionSchema, type TransactionInput } from '@/lib/validations/transaction'
-import { AlertTriangle, ChevronRight } from 'lucide-react'
+import { AlertTriangle, ChevronDown, Ellipsis } from 'lucide-react'
+import { DynamicIcon } from '@/components/shared/dynamic-icon'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -22,10 +23,14 @@ import { cn } from '@/lib/utils'
 import type { Transaction } from '@/types/database'
 
 const TRANSACTION_TYPES = [
-  { value: 'expense', label: 'Expense', color: 'text-red-500' },
-  { value: 'income', label: 'Income', color: 'text-green-500' },
-  { value: 'transfer', label: 'Transfer', color: 'text-blue-500' },
+  { value: 'expense', label: 'Expense' },
+  { value: 'income', label: 'Income' },
+  { value: 'transfer', label: 'Transfer' },
 ]
+
+// Everyday categories come first in the grid.
+const FIRST = ['Food & Dining', 'Transport', 'Entertainment']
+const rank = (name: string) => (FIRST.indexOf(name) + 1) || FIRST.length + 1
 
 interface TransactionFormProps {
   transaction?: Transaction
@@ -37,13 +42,15 @@ interface TransactionFormProps {
 export function TransactionForm({ transaction, initialValues, onSuccess, onCancel }: TransactionFormProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [selectedParentId, setSelectedParentId] = useState<string | null>(null)
+  const [showDetails, setShowDetails] = useState(!!transaction)
+  const [showAll, setShowAll] = useState(false)
   const { accounts } = useAccounts()
   const { categories } = useCategories()
   const userCurrency = useCurrency()
   const currencySymbol = useCurrencySymbol()
   const supabase = getDataClient()
 
-  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<TransactionInput>({
+  const { register, handleSubmit, watch, setValue, getValues, formState: { errors } } = useForm<TransactionInput>({
     resolver: zodResolver(transactionSchema),
     defaultValues: transaction
       ? {
@@ -79,38 +86,41 @@ export function TransactionForm({ transaction, initialValues, onSuccess, onCance
   const parentCategories = categories.filter(c =>
     c.parent_id === null &&
     (type === 'income' ? c.type === 'income' : c.type === 'expense')
-  )
+  ).sort((a, b) => rank(a.name) - rank(b.name))
+  const collapsed = !showAll && parentCategories.length > 8 && !parentCategories.slice(7).some(c => c.id === selectedParentId)
+  const shownCategories = collapsed ? parentCategories.slice(0, 7) : parentCategories
 
   // Children of the selected parent
   const subcategories = selectedParentId
     ? categories.filter(c => c.parent_id === selectedParentId)
     : []
 
-  // When the selected parent changes, keep or clear the category_id
+  // Tapping a category is enough; a subcategory is an optional refinement.
   const handleParentSelect = (parentId: string) => {
-    const children = categories.filter(c => c.parent_id === parentId)
-    if (parentId === selectedParentId) {
-      // Deselect
-      setSelectedParentId(null)
-      setValue('category_id', null)
-    } else {
-      setSelectedParentId(parentId)
-      if (children.length === 0) {
-        // No subcategories — select the parent directly
-        setValue('category_id', parentId)
-      } else {
-        // Has subcategories — don't commit category yet, wait for child selection
-        setValue('category_id', null)
-      }
-    }
+    const next = parentId === selectedParentId ? null : parentId
+    setSelectedParentId(next)
+    setValue('category_id', next)
   }
 
   const handleSubcategorySelect = (childId: string) => {
-    if (categoryId === childId) {
-      setValue('category_id', null)
-    } else {
-      setValue('category_id', childId)
+    setValue('category_id', categoryId === childId ? selectedParentId : childId)
+  }
+
+  // Preselect the usual accounts so most entries need no extra tap.
+  useEffect(() => {
+    if (transaction || !accounts.length) return
+    const main = accounts.find(a => a.name === 'Main') ?? accounts[0]
+    if (!getValues('account_id')) setValue('account_id', main.id)
+    if (!getValues('to_account_id')) setValue('to_account_id', accounts.find(a => a.id !== main.id && a.type === 'savings')?.id ?? accounts.find(a => a.id !== main.id)?.id)
+  }, [accounts, transaction, getValues, setValue])
+
+  // The name is optional on screen: fall back to the category or type.
+  const submit = (e: React.FormEvent) => {
+    if (!getValues('description')?.trim()) {
+      const name = categories.find(c => c.id === getValues('category_id'))?.name
+      setValue('description', name ?? TRANSACTION_TYPES.find(x => x.value === type)?.label ?? 'Transaction')
     }
+    return handleSubmit(onSubmit, () => setShowDetails(true))(e)
   }
 
   // Initialise selectedParentId when editing or when initialValues provides a category
@@ -147,134 +157,91 @@ export function TransactionForm({ transaction, initialValues, onSuccess, onCance
     setIsLoading(false)
   }
 
+  const date = watch('date')
+  const from = accounts.find(a => a.id === accountId)?.name
+
+  const accountPills = (field: 'account_id' | 'to_account_id', label: string, selected: string | null | undefined) => (
+    <div role="group" aria-label={label}>
+      <p className="mb-1.5 text-xs font-semibold text-muted-foreground">{label}</p>
+      <div className="flex gap-2 flex-wrap">
+        {accounts.map(acc => (
+          <button key={acc.id} type="button" aria-pressed={selected === acc.id} onClick={() => setValue(field, acc.id)}
+            className={cn('h-11 px-4 rounded-full text-sm font-semibold border transition-colors',
+              selected === acc.id ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground')}>
+            {acc.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      {/* Type selector */}
-      <div className="grid grid-cols-4 gap-2">
+    <form onSubmit={submit} className="space-y-4">
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-muted">
         {TRANSACTION_TYPES.map(t => (
-          <button
-            key={t.value}
-            type="button"
+          <button key={t.value} type="button" aria-pressed={type === t.value}
             onClick={() => {
               setValue('type', t.value as TransactionInput['type'])
               setSelectedParentId(null)
               setValue('category_id', null)
             }}
-            className={cn(
-              'py-2 px-3 rounded-xl text-sm font-medium border transition-all',
-              type === t.value
-                ? 'border-primary bg-primary/10 text-primary'
-                : 'border-border text-muted-foreground'
-            )}
-          >
+            className={cn('h-10 rounded-xl text-sm font-semibold transition-colors',
+              type === t.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}>
             {t.label}
           </button>
         ))}
       </div>
 
-      {/* Account — pill buttons, no Select */}
-      <div className="space-y-2">
-        <Label>Account</Label>
-        {accounts.length === 0 ? (
-          <a href="/accounts" className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-sm text-amber-700 dark:text-amber-400">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            No accounts yet — tap here to add one first
-          </a>
-        ) : (
-          <div className="flex gap-2 flex-wrap">
-            {accounts.map(acc => (
-              <button
-                key={acc.id}
-                type="button"
-                onClick={() => setValue('account_id', acc.id)}
-                className={cn(
-                  'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all',
-                  accountId === acc.id
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border text-muted-foreground'
-                )}
-              >
-                <div className="w-2 h-2 rounded-full bg-current opacity-60" />
-                {acc.name}
-              </button>
-            ))}
-          </div>
-        )}
-        {errors.account_id && <p className="text-xs text-destructive">{errors.account_id.message}</p>}
+      <div>
+        <AmountInput
+          value={watch('amount') || 0}
+          onChange={v => setValue('amount', v, { shouldValidate: true })}
+          currency={watch('currency') || userCurrency}
+          currencySymbol={currencySymbol}
+          autoFocus={!transaction}
+          className="rounded-2xl [&_input]:!text-3xl [&_input]:!py-3 [&_input]:tabular-nums"
+        />
+        {errors.amount && <p className="mt-1 text-xs text-destructive">{errors.amount.message}</p>}
       </div>
 
-      {/* To Account (transfer only) — also pills */}
-      {isTransfer && (
-        <div className="space-y-2">
-          <Label>To Account</Label>
-          <div className="flex gap-2 flex-wrap">
-            {accounts.map(acc => (
-              <button
-                key={acc.id}
-                type="button"
-                onClick={() => setValue('to_account_id', acc.id)}
-                className={cn(
-                  'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all',
-                  toAccountId === acc.id
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border text-muted-foreground'
-                )}
-              >
-                <div className="w-2 h-2 rounded-full bg-current opacity-60" />
-                {acc.name}
-              </button>
-            ))}
-          </div>
-        </div>
+      {accounts.length === 0 && (
+        <a href="/accounts" className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-sm text-amber-700 dark:text-amber-400">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          No accounts yet — tap here to add one first
+        </a>
       )}
 
-      {/* Category — 2-level picker */}
-      {parentCategories.length > 0 && (
-        <div className="space-y-2">
-          <Label>Category <span className="text-muted-foreground font-normal text-xs">(optional)</span></Label>
-
-          {/* Parent categories */}
-          <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-0.5">
-            {parentCategories.map(cat => {
-              const hasChildren = categories.some(c => c.parent_id === cat.id)
-              const isSelected = selectedParentId === cat.id
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => handleParentSelect(cat.id)}
-                  className={cn(
-                    'shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all',
-                    isSelected
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border text-muted-foreground'
-                  )}
-                >
-                  <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                  {cat.name}
-                  {hasChildren && (
-                    <ChevronRight className={cn('w-3 h-3 transition-transform', isSelected && 'rotate-90')} />
-                  )}
-                </button>
-              )
-            })}
+      {isTransfer ? (
+        <div className="space-y-3">
+          {accountPills('account_id', 'From', accountId)}
+          {accountPills('to_account_id', 'To', toAccountId)}
+        </div>
+      ) : parentCategories.length > 0 && (
+        <div role="group" aria-label="Category">
+          <div className="grid grid-cols-4 gap-2">
+            {shownCategories.map(cat => (
+              <button key={cat.id} type="button" aria-pressed={selectedParentId === cat.id} onClick={() => handleParentSelect(cat.id)}
+                className={cn('flex flex-col items-center gap-1.5 rounded-2xl border py-2.5 px-1 transition-colors',
+                  selectedParentId === cat.id ? 'border-primary bg-primary/10' : 'border-transparent')}>
+                <span className="w-11 h-11 rounded-2xl flex items-center justify-center" style={{ backgroundColor: `${cat.color}22`, color: cat.color }}>
+                  <DynamicIcon name={cat.icon ?? 'tag'} className="w-5 h-5" />
+                </span>
+                <span className="text-[11px] font-medium leading-tight text-center line-clamp-2">{cat.name}</span>
+              </button>
+            ))}
+            {collapsed && (
+              <button type="button" onClick={() => setShowAll(true)} className="flex flex-col items-center gap-1.5 py-2.5 px-1">
+                <span className="w-11 h-11 rounded-2xl flex items-center justify-center bg-muted text-muted-foreground"><Ellipsis className="w-5 h-5" /></span>
+                <span className="text-[11px] font-medium">More</span>
+              </button>
+            )}
           </div>
-
-          {/* Subcategories — shown when parent with children is selected */}
           {subcategories.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-0.5 pl-2 border-l-2" style={{ borderColor: parentCategories.find(c => c.id === selectedParentId)?.color ?? '#6B7280' }}>
+            <div className="mt-2 flex gap-2 flex-wrap">
               {subcategories.map(sub => (
-                <button
-                  key={sub.id}
-                  type="button"
-                  onClick={() => handleSubcategorySelect(sub.id)}
-                  className={cn(
-                    'shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all',
-                    categoryId === sub.id
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border/60 text-muted-foreground'
-                  )}
-                >
+                <button key={sub.id} type="button" aria-pressed={categoryId === sub.id} onClick={() => handleSubcategorySelect(sub.id)}
+                  className={cn('h-9 px-3 rounded-full text-xs font-semibold border transition-colors',
+                    categoryId === sub.id ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground')}>
                   {sub.name}
                 </button>
               ))}
@@ -283,46 +250,46 @@ export function TransactionForm({ transaction, initialValues, onSuccess, onCance
         </div>
       )}
 
-      {/* Amount */}
-      <div className="space-y-2">
-        <Label>Amount</Label>
-        <AmountInput
-          value={watch('amount') || 0}
-          onChange={v => setValue('amount', v, { shouldValidate: true })}
-          currency={watch('currency') || userCurrency}
-          currencySymbol={currencySymbol}
-        />
-        {errors.amount && <p className="text-xs text-destructive">{errors.amount.message}</p>}
+      <div className="rounded-2xl border border-border">
+        <button type="button" aria-expanded={showDetails} onClick={() => setShowDetails(s => !s)}
+          className="w-full h-12 px-4 flex items-center gap-2 text-sm">
+          <span className="flex-1 text-left font-semibold truncate">
+            {date === format(new Date(), 'yyyy-MM-dd') ? 'Today' : date}
+            {!isTransfer && from ? ` · ${from}` : ''}
+          </span>
+          <span className="text-muted-foreground">Date, note</span>
+          <ChevronDown className={cn('w-4 h-4 text-muted-foreground transition-transform', showDetails && 'rotate-180')} />
+        </button>
+        {showDetails && (
+          <div className="px-4 pb-4 space-y-3">
+            {!isTransfer && accountPills('account_id', 'Account', accountId)}
+            <div className="space-y-1.5">
+              <Label htmlFor="txn-date">Date</Label>
+              <Input id="txn-date" type="date" {...register('date')} />
+              {errors.date && <p className="text-xs text-destructive">{errors.date.message}</p>}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="txn-name">Name</Label>
+              <Input id="txn-name" placeholder="Optional, e.g. Dinner" {...register('description')} />
+              {errors.description && <p className="text-xs text-destructive">{errors.description.message}</p>}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="txn-notes">Notes</Label>
+              <Textarea id="txn-notes" placeholder="Optional" rows={2} {...register('notes')} />
+            </div>
+          </div>
+        )}
       </div>
+      {errors.account_id && <p className="text-xs text-destructive">{errors.account_id.message}</p>}
 
-      {/* Description */}
-      <div className="space-y-2">
-        <Label>Description</Label>
-        <Input placeholder="What was this for?" {...register('description')} />
-        {errors.description && <p className="text-xs text-destructive">{errors.description.message}</p>}
-      </div>
-
-      {/* Date */}
-      <div className="space-y-2">
-        <Label>Date</Label>
-        <Input type="date" {...register('date')} />
-        {errors.date && <p className="text-xs text-destructive">{errors.date.message}</p>}
-      </div>
-
-      {/* Notes */}
-      <div className="space-y-2">
-        <Label>Notes (optional)</Label>
-        <Textarea placeholder="Add any notes..." rows={2} {...register('notes')} />
-      </div>
-
-      <div className="sticky bottom-0 bg-background/98 backdrop-blur-sm flex gap-2 pt-3 pb-6 border-t border-border/20 mt-4">
+      <div className="sticky bottom-0 bg-background/98 backdrop-blur-sm flex gap-2 pt-3 pb-6">
         {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel} className="flex-1 h-12 rounded-2xl">
+          <Button type="button" variant="outline" onClick={onCancel} className="h-12 rounded-2xl px-5">
             Cancel
           </Button>
         )}
         <Button type="submit" className="flex-1 h-12 rounded-2xl gradient-primary border-0 font-semibold" disabled={isLoading}>
-          {isLoading ? 'Saving…' : transaction ? 'Update' : 'Add Transaction'}
+          {isLoading ? 'Saving…' : transaction ? 'Update' : `Save ${type}`}
         </Button>
       </div>
     </form>

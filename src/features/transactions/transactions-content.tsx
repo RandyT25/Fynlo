@@ -227,7 +227,7 @@ export function TransactionsContent() {
 
       {/* Add sheet */}
       <Sheet open={showAdd} onOpenChange={setShowAdd}>
-        <SheetContent side="bottom" className="h-[92dvh] rounded-t-3xl flex flex-col gap-0 p-0">
+        <SheetContent side="bottom" className="h-[92dvh] w-full max-w-[430px] mx-auto rounded-t-3xl flex flex-col gap-0 p-0">
           <SheetHeader className="px-4 pt-4 pb-3 shrink-0 border-b border-border/30">
             <SheetTitle>Add Transaction</SheetTitle>
           </SheetHeader>
@@ -239,7 +239,7 @@ export function TransactionsContent() {
 
       {/* Edit sheet */}
       <Sheet open={!!editTxn} onOpenChange={open => !open && setEditTxn(null)}>
-        <SheetContent side="bottom" className="h-[92dvh] rounded-t-3xl flex flex-col gap-0 p-0">
+        <SheetContent side="bottom" className="h-[92dvh] w-full max-w-[430px] mx-auto rounded-t-3xl flex flex-col gap-0 p-0">
           <SheetHeader className="px-4 pt-4 pb-3 shrink-0 border-b border-border/30">
             <SheetTitle>Edit Transaction</SheetTitle>
           </SheetHeader>
