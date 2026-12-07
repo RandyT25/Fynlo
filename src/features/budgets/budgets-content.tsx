@@ -146,7 +146,7 @@ export function BudgetsContent() {
       )}
 
       {budgets.length === 0 ? (
-        <EmptyState icon={PiggyBank} title="No budgets yet" description="Tap + to create your first budget" />
+        <EmptyState icon={PiggyBank} title="No budgets yet" description="Create your first budget below" />
       ) : (
         <div className="space-y-3">
           {budgets.map((budget, i) => {
@@ -210,13 +210,11 @@ export function BudgetsContent() {
         </div>
       )}
 
-      {/* FAB */}
       <button
-        className="fixed z-40 w-14 h-14 rounded-full gradient-primary text-white shadow-xl flex items-center justify-center active:scale-95 transition-transform"
-        style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom, 0px))', right: '1rem' }}
+        className="mt-3 w-full h-12 rounded-2xl border border-dashed border-border flex items-center justify-center gap-2 text-sm font-semibold text-primary active:bg-muted/60"
         onClick={() => { setEditBudget(null); setShowForm(true) }}
       >
-        <Plus className="w-6 h-6" />
+        <Plus className="w-4 h-4" /> Add budget
       </button>
 
       <Sheet open={showForm} onOpenChange={setShowForm}>

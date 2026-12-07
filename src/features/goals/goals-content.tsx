@@ -120,7 +120,7 @@ export function GoalsContent() {
       )}
 
       {goals.length === 0 ? (
-        <EmptyState icon={Target} title="No goals yet" description="Tap + to set your first financial goal" />
+        <EmptyState icon={Target} title="No goals yet" description="Set your first financial goal below" />
       ) : (
         <div className="space-y-3">
           {displayGoals.map((goal, i) => {
@@ -174,13 +174,11 @@ export function GoalsContent() {
         </div>
       )}
 
-      {/* FAB */}
       <button
-        className="fixed z-40 w-14 h-14 rounded-full gradient-primary text-white shadow-xl flex items-center justify-center active:scale-95 transition-transform"
-        style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom, 0px))', right: '1rem' }}
+        className="mt-3 w-full h-12 rounded-2xl border border-dashed border-border flex items-center justify-center gap-2 text-sm font-semibold text-primary active:bg-muted/60"
         onClick={() => { setEditGoal(null); setShowForm(true) }}
       >
-        <Plus className="w-6 h-6" />
+        <Plus className="w-4 h-4" /> New goal
       </button>
 
       <Sheet open={showForm} onOpenChange={open => { setShowForm(open); if (!open) setEditGoal(null) }}>

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ChevronRight, Bell, ArrowLeftRight, ShieldCheck, ReceiptText } from 'lucide-react'
+import { ChevronRight, ArrowLeftRight, ShieldCheck, ReceiptText } from 'lucide-react'
 import { format, parseISO, isToday, isYesterday, getDaysInMonth } from 'date-fns'
 import { motion } from 'framer-motion'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -60,13 +60,10 @@ export function DashboardContent() {
               </Avatar>
               <span className="text-[15px] font-semibold truncate max-w-[180px]">Hi, {profile?.full_name?.split(' ')[0] ?? 'there'}</span>
             </Link>
-            <Link href="/notifications" aria-label="Notifications" className="w-11 h-11 rounded-full flex items-center justify-center bg-white/10 border border-white/15 active:bg-white/20">
-              <Bell className="w-[1.15rem] h-[1.15rem]" />
-            </Link>
           </div>
 
           <p className="text-white/75 text-[13px] font-medium">
-            {left === null ? 'Total balance' : left < 0 ? `Over budget in ${format(now, 'MMMM')}` : `Left to spend in ${format(now, 'MMMM')}`}
+            {left === null ? 'Total balance' : left < 0 ? `Over budget in ${format(now, 'MMMM')}` : `Daily money left in ${format(now, 'MMMM')}`}
           </p>
           {isLoading ? <Skeleton className="h-12 w-56 bg-white/15 rounded-xl mt-2" /> : (
             <p className={cn('text-[2.75rem] font-bold tracking-tight leading-tight tabular-nums', left !== null && left < 0 && 'text-rose-300')}>
@@ -79,7 +76,7 @@ export function DashboardContent() {
                 <div className={cn('h-full rounded-full transition-all duration-500', left < 0 ? 'bg-rose-400' : usedPct > 80 ? 'bg-amber-300' : 'bg-emerald-300')} style={{ width: `${usedPct}%` }} />
               </div>
               <div className="mt-2 flex justify-between gap-3 text-xs text-white/75 tabular-nums">
-                <span>Food, transport, fun · {usedPct}% used</span>
+                <span>Food, transport, fun · {usedPct}% used · bills not included</span>
                 <span>{left > 0 ? `${formatCurrency(Math.floor(left / daysLeft), currency)} a day · ${daysLeft} days` : `${daysLeft} days left`}</span>
               </div>
             </>

@@ -4,13 +4,12 @@ import { useState, useRef } from 'react'
 import Image from 'next/image'
 import {
   LogOut, ChevronRight, Check, DollarSign,
-  Bell, Pencil, ShieldAlert, Globe, Palette, Camera,
+  Pencil, ShieldAlert, Palette, Camera,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { getDataClient } from '@/lib/supabase/any-client'
 import { useAuth } from '@/hooks/use-auth'
 import { useAuthStore } from '@/store/auth.store'
-import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -37,31 +36,7 @@ const CURRENCIES = [
   { code: 'MXN', label: 'Mexican Peso',        flag: '🇲🇽' },
 ]
 
-type Timezone = { value: string; label: string; fullLabel: string; offset: string }
-
-function buildTimezones(): Timezone[] {
-  try {
-    return Intl.supportedValuesOf('timeZone').map(tz => {
-      try {
-        const offset = new Intl.DateTimeFormat('en', { timeZone: tz, timeZoneName: 'shortOffset' })
-          .formatToParts(new Date()).find(p => p.type === 'timeZoneName')?.value ?? ''
-        const city = tz.split('/').pop()?.replace(/_/g, ' ') ?? tz
-        const fullLabel = tz.replace(/_/g, ' ')
-        return { value: tz, label: city, fullLabel, offset }
-      } catch {
-        return { value: tz, label: tz, fullLabel: tz, offset: '' }
-      }
-    }).sort((a, b) => a.value.localeCompare(b.value))
-  } catch {
-    return [{ value: 'UTC', label: 'UTC', fullLabel: 'UTC', offset: 'GMT+0' }]
-  }
-}
-
-type ActiveSheet = 'profile' | 'currency' | 'timezone' | null
-
-const deviceTimezone = typeof Intl !== 'undefined'
-  ? Intl.DateTimeFormat().resolvedOptions().timeZone
-  : 'UTC'
+type ActiveSheet = 'profile' | 'currency' | null
 
 export function SettingsContent() {
   const { user, profile, signOut } = useAuth()
@@ -73,20 +48,14 @@ export function SettingsContent() {
   const [openSheet, setOpenSheet] = useState<ActiveSheet>(null)
   const [name, setName] = useState(profile?.full_name ?? '')
   const [currency, setCurrency] = useState(profile?.currency ?? 'USD')
-  const [timezone, setTimezone] = useState(
-    (profile?.timezone && profile.timezone !== 'UTC') ? profile.timezone : deviceTimezone
-  )
   const [isSaving, setIsSaving] = useState(false)
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
-  const [tzSearch, setTzSearch] = useState('')
-  const [allTimezones, setAllTimezones] = useState<Timezone[]>([])
 
   const initials = profile?.full_name
     ? profile.full_name.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)
     : profile?.email?.[0]?.toUpperCase() ?? 'U'
 
   const displayName = profile?.full_name || null
-  const notificationsEnabled = profile?.notifications_enabled ?? true
   const selectedCurrency = CURRENCIES.find(c => c.code === currency)
 
   const save = async (fields: Record<string, unknown>) => {
@@ -194,14 +163,6 @@ export function SettingsContent() {
             value={`${selectedCurrency?.flag ?? ''} ${currency}`}
             onPress={() => setOpenSheet('currency')}
           />
-          <Row
-            icon={<Globe className="w-[18px] h-[18px]" />}
-            iconClass="bg-violet-500 text-white"
-            label="Timezone"
-            value={timezone.split('/').pop()?.replace(/_/g, ' ') ?? timezone}
-            onPress={() => setOpenSheet('timezone')}
-            border
-          />
         </Card>
 
         {/* Appearance */}
@@ -228,25 +189,6 @@ export function SettingsContent() {
                 </button>
               ))}
             </div>
-          </div>
-        </Card>
-
-        {/* Notifications */}
-        <Card>
-          <SectionLabel>Notifications</SectionLabel>
-          <div className="flex items-center px-4 py-3.5 gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-rose-500 text-white flex items-center justify-center shrink-0 shadow-sm">
-              <Bell className="w-[18px] h-[18px]" />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm font-semibold">All Notifications</p>
-              <p className="text-xs text-muted-foreground">Bills, budgets &amp; goal alerts</p>
-            </div>
-            <Switch
-              checked={notificationsEnabled}
-              onCheckedChange={val => save({ notifications_enabled: val })}
-              className="data-[state=checked]:bg-rose-500"
-            />
           </div>
         </Card>
 
@@ -329,50 +271,6 @@ export function SettingsContent() {
                 {currency === c.code && <Check className="w-4 h-4 text-primary shrink-0" />}
               </button>
             ))}
-          </div>
-        </SheetContent>
-      </Sheet>
-
-      {/* ── Timezone Sheet ── */}
-      <Sheet open={openSheet === 'timezone'} onOpenChange={o => { if (o && allTimezones.length === 0) setAllTimezones(buildTimezones()); if (!o) { setOpenSheet(null); setTzSearch('') } }}>
-        <SheetContent side="bottom" className="h-[85dvh] rounded-t-3xl flex flex-col">
-          <SheetHeader className="pb-3 shrink-0">
-            <SheetTitle>Timezone</SheetTitle>
-          </SheetHeader>
-          <div className="px-1 pb-3 shrink-0">
-            <Input
-              placeholder="Search timezone…"
-              value={tzSearch}
-              onChange={e => setTzSearch(e.target.value)}
-              className="rounded-2xl h-11"
-            />
-          </div>
-          <div className="overflow-y-auto flex-1 space-y-1 pb-4 px-1">
-            {allTimezones
-              .filter(tz =>
-                !tzSearch ||
-                tz.value.toLowerCase().includes(tzSearch.toLowerCase()) ||
-                tz.label.toLowerCase().includes(tzSearch.toLowerCase())
-              )
-              .map(tz => (
-                <button
-                  key={tz.value}
-                  className={cn(
-                    'flex items-center w-full px-4 py-3 rounded-2xl text-left transition-colors cursor-pointer',
-                    timezone === tz.value
-                      ? 'bg-primary/10 ring-1 ring-primary/30'
-                      : 'active:bg-muted/60'
-                  )}
-                  onClick={() => { setTimezone(tz.value); save({ timezone: tz.value }); setTzSearch('') }}
-                >
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{tz.fullLabel}</p>
-                  </div>
-                  <span className="text-xs text-muted-foreground ml-3 shrink-0">{tz.offset}</span>
-                  {timezone === tz.value && <Check className="w-4 h-4 text-primary ml-2 shrink-0" />}
-                </button>
-              ))
-            }
           </div>
         </SheetContent>
       </Sheet>

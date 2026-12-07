@@ -1,7 +1,6 @@
 'use client'
 
-import Link from 'next/link'
-import { Bell, ArrowLeft } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
 interface MobileHeaderProps {
@@ -27,11 +26,7 @@ export function MobileHeader({ title, right, showBack }: MobileHeaderProps) {
         <div className="w-2 shrink-0" />
       )}
       <h1 className="flex-1 text-xl font-bold tracking-tight">{title}</h1>
-      {right ?? (
-        <Link href="/notifications" aria-label="Notifications" className="w-11 h-11 flex items-center justify-center rounded-full hover:bg-muted/70 transition-colors cursor-pointer">
-          <Bell className="w-[1.05rem] h-[1.05rem] text-muted-foreground" />
-        </Link>
-      )}
+      {right}
     </header>
   )
 }
