@@ -64,6 +64,7 @@ export function QuickAddContent({ preset }: { preset?: string }) {
     setSaving(false)
     if (error) return void toast.error(error.message)
     toast.success(`${choice.label} ${formatCurrency(amount, currency)} saved`, {
+      duration: 10_000,
       action: {
         label: 'Undo',
         onClick: async () => {
