@@ -1,0 +1,7 @@
+{
+  "appId": "com.fynlo.app",
+  "appName": "Fynlo",
+  "webDir": "www",
+  "server": { "url": "https://fynlo-kappa.vercel.app/dashboard", "errorPath": "offline.html" },
+  "plugins": { "SystemBars": { "insetsHandling": "disable" } }
+}
