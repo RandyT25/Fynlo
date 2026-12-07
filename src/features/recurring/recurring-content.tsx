@@ -17,13 +17,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { AmountInput } from '@/components/ui/amount-input'
 import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { EmptyState } from '@/components/shared/empty-state'
 import { LoadingPage } from '@/components/shared/loading-spinner'
-import { formatCurrency, formatDate } from '@/lib/utils/format'
+import { formatCurrency } from '@/lib/utils/format'
 import { getTransactionColor } from '@/lib/utils/colors'
 import { cn } from '@/lib/utils'
 import { useAccounts } from '@/hooks/use-accounts'
@@ -104,25 +103,18 @@ export function RecurringContent() {
           {recurrings.map((r, i) => (
             <motion.div key={r.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
               <Card className={cn('card-hover', r.is_paused && 'opacity-60')}>
-                <CardContent className="p-4 flex items-center gap-4">
+                <CardContent className="p-3 flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: `${getTransactionColor(r.type)}20` }}>
                     <Repeat2 className="w-5 h-5" style={{ color: getTransactionColor(r.type) }} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold">{r.description}</p>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="secondary" className="text-[10px] capitalize">{r.type}</Badge>
-                      <Badge variant="outline" className="text-[10px]">{FREQ_LABELS[r.frequency]}</Badge>
-                      {r.is_paused && <Badge variant="secondary" className="text-[10px]">Paused</Badge>}
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className={cn('font-bold', r.type === 'income' ? 'text-green-500' : '')}>
-                      {r.type === 'income' ? '+' : '-'}{formatCurrency(r.amount, r.currency)}
+                    <p className="font-semibold truncate">{r.description}</p>
+                    <p className={cn('text-sm font-bold', r.type === 'income' && 'text-green-500')}>
+                      {r.type === 'income' ? '+' : r.type === 'transfer' ? '' : '-'}{formatCurrency(r.amount, r.currency)}
                     </p>
-                    <p className="text-xs text-muted-foreground">Next: {formatDate(r.next_date)}</p>
+                    <p className="text-xs text-muted-foreground">{FREQ_LABELS[r.frequency]}{r.is_paused && ' · Paused'}</p>
                   </div>
-                  <div className="flex gap-1">
+                  <div className="flex shrink-0">
                     <Button variant="ghost" size="icon" className="w-8 h-8" aria-label={`Edit ${r.description}`} onClick={() => setEditing({ id: r.id, description: r.description ?? '', amount: Number(r.amount) })}>
                       <Pencil className="w-4 h-4" />
                     </Button>
