@@ -8,44 +8,92 @@
   "theme_color": "#3B82F6",
   "orientation": "portrait-primary",
   "icons": [
-    { "src": "/icons/icon-72.png", "sizes": "72x72", "type": "image/png" },
-    { "src": "/icons/icon-96.png", "sizes": "96x96", "type": "image/png" },
-    { "src": "/icons/icon-128.png", "sizes": "128x128", "type": "image/png" },
-    { "src": "/icons/icon-144.png", "sizes": "144x144", "type": "image/png" },
-    { "src": "/icons/icon-152.png", "sizes": "152x152", "type": "image/png" },
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/icons/icon-384.png", "sizes": "384x384", "type": "image/png" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "/icons/icon-72.png",
+      "sizes": "72x72",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-96.png",
+      "sizes": "96x96",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-128.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-144.png",
+      "sizes": "144x144",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-152.png",
+      "sizes": "152x152",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-384.png",
+      "sizes": "384x384",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ],
   "shortcuts": [
     {
+      "name": "Quick add",
+      "short_name": "Add",
+      "description": "Record spending",
+      "url": "/quick",
+      "icons": [
+        {
+          "src": "/icons/shortcut-expense.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Monthly bills",
+      "short_name": "Bills",
+      "description": "Record this month's bills",
+      "url": "/bills",
+      "icons": [
+        {
+          "src": "/icons/shortcut-accounts.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Dashboard",
       "short_name": "Home",
-      "description": "View your balance and recent activity",
+      "description": "View your balance",
       "url": "/dashboard",
-      "icons": [{ "src": "/icons/shortcut-home.png", "sizes": "96x96", "type": "image/png" }]
-    },
-    {
-      "name": "Add Expense",
-      "short_name": "Expense",
-      "description": "Record a new expense quickly",
-      "url": "/transactions",
-      "icons": [{ "src": "/icons/shortcut-expense.png", "sizes": "96x96", "type": "image/png" }]
-    },
-    {
-      "name": "Add Income",
-      "short_name": "Income",
-      "description": "Record money coming in",
-      "url": "/transactions",
-      "icons": [{ "src": "/icons/shortcut-income.png", "sizes": "96x96", "type": "image/png" }]
-    },
-    {
-      "name": "Accounts",
-      "short_name": "Wallet",
-      "description": "View your accounts and balances",
-      "url": "/accounts",
-      "icons": [{ "src": "/icons/shortcut-accounts.png", "sizes": "96x96", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/icons/shortcut-home.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
     }
   ],
-  "categories": ["finance", "productivity"]
+  "categories": [
+    "finance",
+    "productivity"
+  ]
 }

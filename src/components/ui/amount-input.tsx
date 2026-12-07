@@ -60,6 +60,7 @@ interface AmountInputProps {
   currencySymbol?: string
   placeholder?: string
   className?: string
+  autoFocus?: boolean
 }
 
 export function AmountInput({
@@ -69,6 +70,7 @@ export function AmountInput({
   currencySymbol = '$',
   placeholder = '0',
   className,
+  autoFocus,
 }: AmountInputProps) {
   const dotThousands = DOT_THOUSANDS[currency]
   const wholeParts = usesWholeParts(currency)
@@ -123,6 +125,7 @@ export function AmountInput({
       </span>
       <input
         type="text"
+        autoFocus={autoFocus}
         inputMode={wholeParts ? 'numeric' : 'decimal'}
         placeholder={placeholder}
         value={display}

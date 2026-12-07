@@ -129,6 +129,11 @@ export function DashboardContent() {
         </div>
       </div>
 
+      <div className="grid grid-cols-2 gap-3 px-4 pt-4">
+        <Link href="/quick" className="rounded-2xl gradient-primary text-white text-center text-sm font-semibold py-3.5">+ Quick add</Link>
+        <Link href="/bills" className="rounded-2xl bg-card card-elevated text-center text-sm font-semibold py-3.5">Monthly bills</Link>
+      </div>
+
       {/* ── Recent transactions ── */}
       <div className="flex-1 px-4 pt-6 pb-24">
         <div className="flex items-center justify-between mb-4">

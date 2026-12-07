@@ -23,6 +23,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { LoadingPage } from '@/components/shared/loading-spinner'
 import { formatCurrency } from '@/lib/utils/format'
 import { cn } from '@/lib/utils'
+import { spentFor } from '@/lib/budget'
 import type { Budget, Category } from '@/types/database'
 
 interface BudgetWithMeta extends Budget {
@@ -61,13 +62,9 @@ export function BudgetsContent() {
     const budgetsData = budgetsRes.data as any[] | null
     const txnsData = txnsRes.data as Array<{ category_id: string | null; amount: number }> | null
 
-    const spentByCategory: Record<string, number> = {}
-    for (const t of txnsData ?? []) {
-      if (t.category_id) spentByCategory[t.category_id] = (spentByCategory[t.category_id] ?? 0) + t.amount
-    }
-
+    const cats = (await supabase.from('categories').select('id,parent_id').is('deleted_at', null)).data ?? []
     const budgetsWithMeta: BudgetWithMeta[] = (budgetsData ?? []).map(b => {
-      const spent = b.category_id ? (spentByCategory[b.category_id] ?? 0) : 0
+      const spent = spentFor(b, budgetsData ?? [], txnsData ?? [], cats)
       return { ...b, spent, utilization: b.amount > 0 ? (spent / b.amount) * 100 : 0 }
     })
 
