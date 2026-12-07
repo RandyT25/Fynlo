@@ -19,6 +19,8 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(session?.user ?? null)
       setAccessToken(session?.access_token ?? null)
       if (session?.user) {
+        // Screens can start loading their data now; the profile fills in when it arrives.
+        setLoading(false)
         try {
           const { data: profileData } = await supabase
             .from('profiles')
