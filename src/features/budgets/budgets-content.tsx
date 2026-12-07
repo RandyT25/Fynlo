@@ -151,7 +151,7 @@ export function BudgetsContent() {
         <div className="space-y-3">
           {budgets.map((budget, i) => {
             const isOver = budget.spent > budget.amount
-            const isWarning = budget.utilization >= 80 && !isOver
+            const isWarning = budget.utilization >= 80 && budget.utilization < 100
             const remaining = budget.amount - budget.spent
             const barColor = isOver ? '#EF4444' : isWarning ? '#F59E0B' : '#22C55E'
 
@@ -235,7 +235,7 @@ export function BudgetsContent() {
       <Sheet open={!!addToBudget} onOpenChange={open => { if (!open) setAddToBudget(null) }}>
         <SheetContent side="bottom" className="rounded-t-3xl p-0">
           <SheetHeader className="px-4 pt-4 pb-3 border-b border-border/30">
-            <SheetTitle>Add Budget — {addToBudget?.category?.name ?? addToBudget?.name}</SheetTitle>
+            <SheetTitle>Log spending: {addToBudget?.category?.name ?? addToBudget?.name}</SheetTitle>
           </SheetHeader>
           <div className="px-4 pt-5 pb-8 space-y-5">
             {addToBudget && (

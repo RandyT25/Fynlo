@@ -1,10 +1,10 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import {
   LogOut, ChevronRight, Check, DollarSign,
-  Pencil, ShieldAlert, Palette, Camera,
+  Pencil, Palette, Camera,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { getDataClient } from '@/lib/supabase/any-client'
@@ -47,7 +47,10 @@ export function SettingsContent() {
 
   const [openSheet, setOpenSheet] = useState<ActiveSheet>(null)
   const [name, setName] = useState(profile?.full_name ?? '')
-  const [currency, setCurrency] = useState(profile?.currency ?? 'USD')
+  // Read straight from the profile: it can arrive after the first render.
+  const currency = profile?.currency ?? 'IDR'
+  // The saved theme is only known in the browser.
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false)
   const [isSaving, setIsSaving] = useState(false)
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
 
@@ -180,7 +183,7 @@ export function SettingsContent() {
                   onClick={() => setTheme(t)}
                   className={cn(
                     'px-2.5 py-1 rounded-lg text-[11px] font-bold capitalize transition-all cursor-pointer',
-                    theme === t
+                    mounted && theme === t
                       ? 'gradient-primary text-white shadow-sm'
                       : 'text-muted-foreground'
                   )}
@@ -203,15 +206,6 @@ export function SettingsContent() {
               <LogOut className="w-[18px] h-[18px]" />
             </div>
             <span className="text-sm font-semibold text-destructive">Sign Out</span>
-          </button>
-          <button
-            className="flex items-center px-4 py-3.5 w-full gap-3 border-t border-border/40 active:bg-destructive/5 transition-colors cursor-pointer"
-            onClick={() => toast.error('Contact support to delete your account')}
-          >
-            <div className="w-9 h-9 rounded-2xl bg-destructive/15 text-destructive flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-[18px] h-[18px]" />
-            </div>
-            <span className="text-sm font-semibold text-destructive">Delete Account</span>
           </button>
         </Card>
 
@@ -261,7 +255,7 @@ export function SettingsContent() {
                     ? 'bg-primary/10 ring-1 ring-primary/30'
                     : 'active:bg-muted/60'
                 )}
-                onClick={() => { setCurrency(c.code); save({ currency: c.code }) }}
+                onClick={() => { save({ currency: c.code }) }}
               >
                 <span className="text-xl leading-none">{c.flag}</span>
                 <div className="flex-1 min-w-0">

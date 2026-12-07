@@ -76,7 +76,7 @@ export function DashboardContent() {
                 <div className={cn('h-full rounded-full transition-all duration-500', left < 0 ? 'bg-rose-400' : usedPct > 80 ? 'bg-amber-300' : 'bg-emerald-300')} style={{ width: `${usedPct}%` }} />
               </div>
               <div className="mt-2 flex justify-between gap-3 text-xs text-white/75 tabular-nums">
-                <span>Food, transport, fun · {usedPct}% used · bills not included</span>
+                <span>{usedPct}% used · excludes bills</span>
                 <span>{left > 0 ? `${formatCurrency(Math.floor(left / daysLeft), currency)} a day · ${daysLeft} days` : `${daysLeft} days left`}</span>
               </div>
             </>

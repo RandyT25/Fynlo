@@ -195,10 +195,10 @@ export function TransactionsContent() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-[13.5px] tracking-tight truncate">{txn.description}</p>
-                          <p className="text-[11.5px] text-muted-foreground/70">{cat?.name ?? 'Uncategorized'}</p>
+                          <p className="text-[11.5px] text-muted-foreground/70">{cat?.name ?? (txn.type === 'transfer' ? 'Transfer' : 'Uncategorized')}</p>
                         </div>
                         <p className={cn('font-bold text-sm shrink-0 tracking-tight', isCredit ? 'text-emerald-500 dark:text-emerald-400' : 'text-foreground')}>
-                          {isCredit ? '+' : '−'}{formatCurrency(txn.amount, txn.currency)}
+                          {isCredit ? '+' : txn.type === 'transfer' ? '' : '−'}{formatCurrency(txn.amount, txn.currency)}
                         </p>
                       </motion.div>
                     )

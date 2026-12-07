@@ -251,7 +251,7 @@ export function AnalyticsContent() {
                   stroke="#8B5CF6"
                   strokeWidth={2.5}
                   fill="url(#balanceGrad)"
-                  dot={false}
+                  dot={{ r: 3, fill: '#8B5CF6' }}
                   activeDot={{ r: 4, fill: '#8B5CF6', strokeWidth: 2, stroke: '#fff' }}
                 />
               </AreaChart>
