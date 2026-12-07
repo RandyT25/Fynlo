@@ -66,7 +66,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     // getSession() separately to avoid a race where getSession() blocks on
     // the auth lock while the client is mid-refresh, causing an indefinite hang.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event: AuthChangeEvent, session: Session | null) => {
+      (event: AuthChangeEvent, session: Session | null) => {
         clearTimeout(timeout)
         if (event === 'SIGNED_OUT') {
           setUser(null)
@@ -76,7 +76,14 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
           window.location.assign('/login')
           return
         }
-        await syncUser(session)
+        // No session on a signed-in screen: clear the stale cookie and go to login
+        // instead of spinning forever.
+        if (event === 'INITIAL_SESSION' && !session && !/^\/(login|signup|forgot-password)?$/.test(window.location.pathname)) {
+          window.location.assign('/auth/signout')
+          return
+        }
+        // Supabase deadlocks if its client is awaited inside this callback, so run it after.
+        setTimeout(() => syncUser(session), 0)
       }
     )
 

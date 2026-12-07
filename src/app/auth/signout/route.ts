@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
 
   // Delete every Supabase auth cookie on the redirect itself
   for (const cookie of request.cookies.getAll()) {
-    if (cookie.name.startsWith('sb-')) {
+    if (cookie.name.startsWith(`sb-${new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname.split('.')[0]}-`)) {
       response.cookies.set(cookie.name, '', { maxAge: 0, path: '/' })
     }
   }

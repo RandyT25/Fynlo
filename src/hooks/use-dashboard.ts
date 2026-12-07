@@ -72,6 +72,8 @@ export function useDashboard() {
         { data: goals, error: goalsErr },
         { data: bills, error: billsErr },
         { data: cats, error: catsErr },
+        cashFlowData,
+        categorySpending,
       ] = await Promise.all([
         supabase.from('accounts').select('*').is('deleted_at', null).eq('is_active', true).abortSignal(signal),
         supabase.from('transactions').select('*, account:accounts!account_id(id,name,color,icon,type)').is('deleted_at', null).order('date', { ascending: false }).limit(10).abortSignal(signal),
@@ -80,6 +82,8 @@ export function useDashboard() {
         supabase.from('goals').select('*').is('deleted_at', null).eq('is_completed', false).order('priority', { ascending: false }).limit(6).abortSignal(signal),
         supabase.from('bill_reminders').select('*').is('deleted_at', null).eq('is_completed', false).gte('due_date', format(now, 'yyyy-MM-dd')).order('due_date', { ascending: true }).limit(5).abortSignal(signal),
         supabase.from('categories').select('id,name,icon,color').is('deleted_at', null).abortSignal(signal),
+        getCashFlowData(supabase, 6),
+        getCategorySpending(supabase, monthStart, monthEnd),
       ])
       console.log('[dashboard] queries done, acctErr:', acctErr?.message ?? null)
 
@@ -109,10 +113,6 @@ export function useDashboard() {
       const monthlyIncome = txns.filter(t => t.type === 'income' || t.type === 'refund').reduce((s, t) => s + t.amount, 0)
       const monthlyExpenses = txns.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0)
       const savingsRate = monthlyIncome > 0 ? ((monthlyIncome - monthlyExpenses) / monthlyIncome) * 100 : 0
-
-      // Cash flow for last 6 months
-      const cashFlowData = await getCashFlowData(supabase, 6)
-      const categorySpending = await getCategorySpending(supabase, monthStart, monthEnd)
 
       setData({
         accounts: accts,

@@ -12,15 +12,17 @@ export async function updateSession(request: NextRequest) {
   //
   // Instead: just check whether a Supabase auth cookie exists. The browser
   // Supabase client handles all token refresh via onAuthStateChange.
-  const hasSession = request.cookies.getAll().some(
-    c => c.name.startsWith('sb-') && c.name.includes('-auth-token')
-  )
+  // Only this project's cookie counts: other apps on the same host (localhost) set sb-* cookies too.
+  const ref = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname.split('.')[0]
+  // Exact name or its numbered chunks. "-code-verifier" is an unfinished sign-in, not a session.
+  const session = new RegExp(`^sb-${ref}-auth-token(\\.\\d+)?$`)
+  const hasSession = request.cookies.getAll().some(c => session.test(c.name))
 
   const { pathname } = request.nextUrl
   const isProtected = PROTECTED.some(r => pathname.startsWith(r))
   const isAuthRoute = AUTH_ROUTES.some(r => pathname.startsWith(r))
 
-  if (!hasSession && isProtected) {
+  if (!hasSession && isProtected && !request.nextUrl.searchParams.has('code')) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return NextResponse.redirect(url)
