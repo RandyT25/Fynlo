@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, Repeat2, Play, Pause, Trash2 } from 'lucide-react'
+import { Plus, Repeat2, Play, Pause, Trash2, Pencil } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { format, addDays, addWeeks, addMonths, addYears } from 'date-fns'
 import { toast } from 'sonner'
@@ -40,6 +40,9 @@ export function RecurringContent() {
   const [isLoading, setIsLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<RecurringTransaction | null>(null)
+  const [editing, setEditing] = useState<{ id: string; description: string; amount: number } | null>(null)
+  const currencySymbol = useCurrencySymbol()
+  const currency = useCurrency()
   const supabase = getDataClient()
 
   const fetchRecurrings = useCallback(async () => {
@@ -55,6 +58,18 @@ export function RecurringContent() {
   const togglePause = async (r: RecurringTransaction) => {
     await supabase.from('recurring_transactions').update({ is_paused: !r.is_paused }).eq('id', r.id)
     toast.success(r.is_paused ? 'Resumed' : 'Paused')
+    fetchRecurrings()
+  }
+
+  const saveEdit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editing) return
+    const description = editing.description.trim()
+    if (!description || editing.amount <= 0) return void toast.error('Enter a name and an amount')
+    const { error } = await supabase.from('recurring_transactions').update({ description, amount: editing.amount }).eq('id', editing.id)
+    if (error) return void toast.error(error.message)
+    toast.success('Saved')
+    setEditing(null)
     fetchRecurrings()
   }
 
@@ -108,6 +123,9 @@ export function RecurringContent() {
                     <p className="text-xs text-muted-foreground">Next: {formatDate(r.next_date)}</p>
                   </div>
                   <div className="flex gap-1">
+                    <Button variant="ghost" size="icon" className="w-8 h-8" aria-label={`Edit ${r.description}`} onClick={() => setEditing({ id: r.id, description: r.description ?? '', amount: Number(r.amount) })}>
+                      <Pencil className="w-4 h-4" />
+                    </Button>
                     <Button variant="ghost" size="icon" className="w-8 h-8" onClick={() => togglePause(r)}>
                       {r.is_paused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
                     </Button>
@@ -121,6 +139,25 @@ export function RecurringContent() {
           ))}
         </div>
       )}
+
+      <Sheet open={!!editing} onOpenChange={open => !open && setEditing(null)}>
+        <SheetContent side="bottom" className="w-full max-w-[430px] mx-auto rounded-t-3xl p-0">
+          <SheetHeader className="px-4 pt-4 pb-3 border-b border-border/30"><SheetTitle>Edit bill</SheetTitle></SheetHeader>
+          {editing && (
+            <form onSubmit={saveEdit} className="px-4 pb-8 space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="bill-name">Name</Label>
+                <Input id="bill-name" value={editing.description} onChange={e => setEditing({ ...editing, description: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label>Amount</Label>
+                <AmountInput value={editing.amount} onChange={amount => setEditing({ ...editing, amount })} currency={currency} currencySymbol={currencySymbol} />
+              </div>
+              <Button type="submit" className="w-full h-12 rounded-2xl gradient-primary border-0 font-semibold">Save</Button>
+            </form>
+          )}
+        </SheetContent>
+      </Sheet>
 
       <AlertDialog open={!!deleteTarget} onOpenChange={open => !open && setDeleteTarget(null)}>
         <AlertDialogContent>

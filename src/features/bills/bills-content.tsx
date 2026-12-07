@@ -124,7 +124,7 @@ export function BillsContent() {
         )
       })}
 
-      <Link href="/recurring" className="flex items-center justify-center h-11 text-sm font-semibold text-primary">Add or remove bills</Link>
+      <Link href="/recurring" className="flex items-center justify-center h-11 text-sm font-semibold text-primary">Edit, add or remove bills</Link>
 
       {due.length > 0 && (
         <div className="sticky z-20 -mx-1" style={{ bottom: 'calc(6rem + env(safe-area-inset-bottom, 0px))' }}>
