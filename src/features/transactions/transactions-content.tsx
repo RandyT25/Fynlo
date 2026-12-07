@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { Plus, Search, X, BarChart2, PencilLine } from 'lucide-react'
+import { Search, X, History } from 'lucide-react'
 import { format, startOfMonth, endOfMonth, subMonths, isSameMonth, parseISO, isToday, isYesterday } from 'date-fns'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -30,7 +30,6 @@ export function TransactionsContent() {
   const [currentMonth, setCurrentMonth] = useState(new Date())
   const [search, setSearch] = useState('')
   const [showSearch, setShowSearch] = useState(false)
-  const [showAdd, setShowAdd] = useState(false)
   const [editTxn, setEditTxn] = useState<TransactionWithRelations | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   useAuth()
@@ -158,10 +157,9 @@ export function TransactionsContent() {
           </div>
         ) : grouped.length === 0 ? (
           <EmptyState
-            icon={Plus}
+            icon={History}
             title="No transactions"
-            description={search ? 'No results match your search' : `Nothing recorded in ${format(currentMonth, 'MMMM')}`}
-            action={{ label: 'Add Transaction', onClick: () => setShowAdd(true) }}
+            description={search ? 'No results match your search' : `Nothing recorded in ${format(currentMonth, 'MMMM')}. Use the + button to add.`}
           />
         ) : (
           <div className="space-y-5">
@@ -211,31 +209,6 @@ export function TransactionsContent() {
           </div>
         )}
       </div>
-
-      {/* FAB */}
-      <button
-        className="fixed z-40 h-12 px-5 gap-2 rounded-full bg-card text-foreground border text-sm font-semibold flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
-        style={{
-          bottom: 'calc(6.25rem + env(safe-area-inset-bottom, 0px))',
-          right: 'max(1rem, calc(50% - 199px))',
-          boxShadow: '0 6px 20px rgba(0,0,0,0.14)',
-        }}
-        onClick={() => setShowAdd(true)}
-      >
-        <PencilLine className="w-4 h-4" /> Full entry
-      </button>
-
-      {/* Add sheet */}
-      <Sheet open={showAdd} onOpenChange={setShowAdd}>
-        <SheetContent side="bottom" className="h-[92dvh] w-full max-w-[430px] mx-auto rounded-t-3xl flex flex-col gap-0 p-0">
-          <SheetHeader className="px-4 pt-4 pb-3 shrink-0 border-b border-border/30">
-            <SheetTitle>Add Transaction</SheetTitle>
-          </SheetHeader>
-          <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-4">
-            <TransactionForm onSuccess={() => { setShowAdd(false); refetch() }} onCancel={() => setShowAdd(false)} />
-          </div>
-        </SheetContent>
-      </Sheet>
 
       {/* Edit sheet */}
       <Sheet open={!!editTxn} onOpenChange={open => !open && setEditTxn(null)}>

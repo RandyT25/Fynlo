@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { format, startOfMonth, endOfMonth } from 'date-fns'
 import { toast } from 'sonner'
 import { CircleCheck } from 'lucide-react'
@@ -33,7 +34,7 @@ export function BillsContent() {
     const now = new Date()
     const [r, t] = await Promise.all([
       db.from('recurring_transactions').select('*').eq('auto_create', false).eq('frequency', 'monthly')
-        .eq('is_active', true).is('deleted_at', null).order('amount', { ascending: false }),
+        .eq('is_active', true).eq('is_paused', false).is('deleted_at', null).order('amount', { ascending: false }),
       db.from('transactions').select('recurring_id').not('recurring_id', 'is', null).is('deleted_at', null)
         .gte('date', format(startOfMonth(now), 'yyyy-MM-dd')).lte('date', format(endOfMonth(now), 'yyyy-MM-dd')),
     ])
@@ -61,7 +62,13 @@ export function BillsContent() {
       description: b.description, date: format(new Date(), 'yyyy-MM-dd'), tags: [], is_reconciled: false,
     })))
     if (error) toast.error(error.message)
-    else toast.success(`${due.length} recorded`)
+    else {
+      toast.success(`${due.length} recorded`)
+      // A changed amount becomes next month's starting amount.
+      const changed = due.filter(b => amountOf(b) !== Number(b.amount))
+      const results = await Promise.all(changed.map(b => getDataClient().from('recurring_transactions').update({ amount: amountOf(b) }).eq('id', b.id)))
+      if (results.some(r => r.error)) toast.error('Recorded, but the new amounts were not remembered')
+    }
     await load()
     setSaving(false)
   }
@@ -116,6 +123,8 @@ export function BillsContent() {
           </section>
         )
       })}
+
+      <Link href="/recurring" className="flex items-center justify-center h-11 text-sm font-semibold text-primary">Add or remove bills</Link>
 
       {due.length > 0 && (
         <div className="sticky z-20 -mx-1" style={{ bottom: 'calc(6rem + env(safe-area-inset-bottom, 0px))' }}>

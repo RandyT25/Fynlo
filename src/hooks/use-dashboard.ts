@@ -84,7 +84,7 @@ export function useDashboard() {
         supabase.from('goals').select('*').is('deleted_at', null).eq('is_completed', false).order('priority', { ascending: false }).limit(6).abortSignal(signal),
         supabase.from('bill_reminders').select('*').is('deleted_at', null).eq('is_completed', false).gte('due_date', format(now, 'yyyy-MM-dd')).order('due_date', { ascending: true }).limit(5).abortSignal(signal),
         supabase.from('categories').select('id,name,icon,color,parent_id').is('deleted_at', null).abortSignal(signal),
-        supabase.from('recurring_transactions').select('id').eq('auto_create', false).eq('frequency', 'monthly').eq('is_active', true).is('deleted_at', null).abortSignal(signal),
+        supabase.from('recurring_transactions').select('id').eq('auto_create', false).eq('frequency', 'monthly').eq('is_active', true).eq('is_paused', false).is('deleted_at', null).abortSignal(signal),
       ])
 
       // Accounts is the critical query — without it we can't compute balance

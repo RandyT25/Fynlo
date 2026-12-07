@@ -1,11 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import Link from 'next/link'
 import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns'
 import { Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { AmountInput } from '@/components/ui/amount-input'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { TransactionForm } from '@/features/transactions/transaction-form'
 import { useAccounts } from '@/hooks/use-accounts'
 import { useCategories } from '@/hooks/use-categories'
 import { useCurrency } from '@/hooks/use-currency'
@@ -30,6 +31,7 @@ export function QuickAddContent({ preset }: { preset?: string }) {
   const [saving, setSaving] = useState(false)
   const [left, setLeft] = useState<number | null>(null)
   const [recent, setRecent] = useState<Entry[]>([])
+  const [full, setFull] = useState(false)
   const chosen = CHOICES.find(c => c.key === preset)
   const account = accounts.find(a => a.name === 'Main') ?? accounts.find(a => a.type !== 'savings')
 
@@ -79,6 +81,7 @@ export function QuickAddContent({ preset }: { preset?: string }) {
   }
 
   return (
+    <>
     <form className="px-4 pb-6 space-y-4" onSubmit={e => { e.preventDefault(); if (chosen && !saving) save(chosen) }}>
       <div className="rise rounded-[2rem] gradient-hero text-white px-4 pt-5 pb-4">
         <p className="text-center text-[13px] text-white/75">How much did you spend?</p>
@@ -145,7 +148,22 @@ export function QuickAddContent({ preset }: { preset?: string }) {
         </div>
       )}
 
-      <Link href="/transactions" className="flex items-center justify-center h-11 text-sm font-semibold text-primary">Income or transfer? Open History</Link>
+      <button type="button" onClick={() => setFull(true)} className="w-full h-12 rounded-2xl border bg-card text-sm font-semibold">
+        Income, transfer or another date
+      </button>
+
     </form>
+
+      <Sheet open={full} onOpenChange={setFull}>
+        <SheetContent side="bottom" className="h-[92dvh] w-full max-w-[430px] mx-auto rounded-t-3xl flex flex-col gap-0 p-0">
+          <SheetHeader className="px-4 pt-4 pb-3 shrink-0 border-b border-border/30">
+            <SheetTitle>Add transaction</SheetTitle>
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-4">
+            <TransactionForm initialValues={{ type: 'income' }} onSuccess={() => { setFull(false); loadLeft() }} onCancel={() => setFull(false)} />
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
   )
 }

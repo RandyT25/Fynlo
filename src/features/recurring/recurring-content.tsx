@@ -70,11 +70,11 @@ export function RecurringContent() {
     <div className="px-4 pt-4 pb-4 space-y-4">
       <div className="flex justify-end">
         <Sheet open={showForm} onOpenChange={setShowForm}>
-          <SheetTrigger>
-            <Button className="gradient-primary border-0 gap-2"><Plus className="w-4 h-4" /> Add Recurring</Button>
+          <SheetTrigger render={<Button className="gradient-primary border-0 gap-2" />}>
+            <Plus className="w-4 h-4" /> Add bill
           </SheetTrigger>
-          <SheetContent side="bottom" className="h-[92dvh] rounded-t-3xl flex flex-col gap-0 p-0">
-            <SheetHeader className="px-4 pt-4 pb-3 shrink-0 border-b border-border/30"><SheetTitle>Add Recurring Transaction</SheetTitle></SheetHeader>
+          <SheetContent side="bottom" className="h-[92dvh] w-full max-w-[430px] mx-auto rounded-t-3xl flex flex-col gap-0 p-0">
+            <SheetHeader className="px-4 pt-4 pb-3 shrink-0 border-b border-border/30"><SheetTitle>Add bill</SheetTitle></SheetHeader>
             <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-4">
               <RecurringForm onSuccess={() => { setShowForm(false); fetchRecurrings() }} onCancel={() => setShowForm(false)} />
             </div>
@@ -83,7 +83,7 @@ export function RecurringContent() {
       </div>
 
       {recurrings.length === 0 ? (
-        <EmptyState icon={Repeat2} title="No recurring transactions" description="Tap 'Add Recurring' above to set up auto-entries" />
+        <EmptyState icon={Repeat2} title="No bills yet" description="Tap 'Add bill' above to add one" />
       ) : (
         <div className="space-y-2">
           {recurrings.map((r, i) => (
@@ -156,7 +156,7 @@ function RecurringForm({ onSuccess, onCancel }: RecurringFormProps) {
   const userCurrencyCode = useCurrency()
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm<RecurringTransactionInput>({
     resolver: zodResolver(recurringTransactionSchema),
-    defaultValues: { type: 'expense', frequency: 'monthly', interval: 1, start_date: format(new Date(), 'yyyy-MM-dd'), currency: userCurrencyCode || 'USD', auto_create: true, tags: [] },
+    defaultValues: { type: 'expense', frequency: 'monthly', interval: 1, start_date: format(new Date(), 'yyyy-MM-dd'), currency: userCurrencyCode || 'USD', auto_create: false, tags: [] },
   })
 
   const type = watch('type')
