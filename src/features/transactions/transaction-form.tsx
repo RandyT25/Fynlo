@@ -25,7 +25,6 @@ const TRANSACTION_TYPES = [
   { value: 'expense', label: 'Expense', color: 'text-red-500' },
   { value: 'income', label: 'Income', color: 'text-green-500' },
   { value: 'transfer', label: 'Transfer', color: 'text-blue-500' },
-  { value: 'refund', label: 'Refund', color: 'text-purple-500' },
 ]
 
 interface TransactionFormProps {
@@ -79,7 +78,7 @@ export function TransactionForm({ transaction, initialValues, onSuccess, onCance
   // Parent categories matching the current transaction type
   const parentCategories = categories.filter(c =>
     c.parent_id === null &&
-    (type === 'income' || type === 'refund' ? c.type === 'income' : c.type === 'expense')
+    (type === 'income' ? c.type === 'income' : c.type === 'expense')
   )
 
   // Children of the selected parent
@@ -230,7 +229,7 @@ export function TransactionForm({ transaction, initialValues, onSuccess, onCance
       )}
 
       {/* Category — 2-level picker */}
-      {!isTransfer && parentCategories.length > 0 && (
+      {parentCategories.length > 0 && (
         <div className="space-y-2">
           <Label>Category <span className="text-muted-foreground font-normal text-xs">(optional)</span></Label>
 

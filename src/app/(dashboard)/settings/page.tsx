@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Settings' }
 
 export default function SettingsPage() {
   return (
-    <AppLayout title="Settings">
+    <AppLayout title="Settings" showBack>
       <SettingsContent />
     </AppLayout>
   )

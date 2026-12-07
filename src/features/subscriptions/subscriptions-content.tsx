@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { AmountInput } from '@/components/ui/amount-input'
 import { EmptyState } from '@/components/shared/empty-state'
 import { LoadingPage } from '@/components/shared/loading-spinner'
 import { formatCurrency, formatDate } from '@/lib/utils/format'
@@ -31,6 +32,7 @@ const subscriptionSchema = z.object({
   billing_cycle: z.enum(['weekly', 'monthly', 'quarterly', 'yearly']),
   next_billing_date: z.string(),
   status: z.enum(['active', 'cancelled', 'paused']),
+  account_id: z.string().uuid().optional().nullable(),
   website_url: z.string().url().optional().or(z.literal('')).nullable(),
   notes: z.string().optional().nullable(),
 })
@@ -137,7 +139,7 @@ export function SubscriptionsContent() {
   }
 
   const openPay = (sub: Subscription) => {
-    setPayAccountId(accounts[0]?.id ?? '')
+    setPayAccountId(sub.account_id ?? accounts[0]?.id ?? '')
     setPayingSub(sub)
   }
 
@@ -310,6 +312,7 @@ export function SubscriptionsContent() {
           <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-4">
             <SubscriptionForm
               sub={editSub ?? undefined}
+              accounts={accounts}
               onSuccess={() => { setShowForm(false); setEditSub(null); fetchSubs() }}
               onCancel={() => { setShowForm(false); setEditSub(null) }}
               onDelete={editSub ? () => { handleDelete(editSub.id); setShowForm(false); setEditSub(null) } : undefined}
@@ -373,12 +376,13 @@ export function SubscriptionsContent() {
 
 interface SubscriptionFormProps {
   sub?: Subscription
+  accounts: Account[]
   onSuccess?: () => void
   onCancel?: () => void
   onDelete?: () => void
 }
 
-function SubscriptionForm({ sub, onSuccess, onCancel, onDelete }: SubscriptionFormProps) {
+function SubscriptionForm({ sub, accounts, onSuccess, onCancel, onDelete }: SubscriptionFormProps) {
   const [isLoading, setIsLoading] = useState(false)
   const userCurrency = useCurrency()
   const currencySymbol = useCurrencySymbol()
@@ -389,17 +393,18 @@ function SubscriptionForm({ sub, onSuccess, onCancel, onDelete }: SubscriptionFo
     defaultValues: sub ? {
       name: sub.name, amount: sub.amount, currency: sub.currency,
       billing_cycle: sub.billing_cycle, next_billing_date: sub.next_billing_date,
-      status: sub.status, notes: sub.notes ?? '',
-    } : { billing_cycle: 'monthly', status: 'active', currency: userCurrency, next_billing_date: format(new Date(), 'yyyy-MM-dd') },
+      status: sub.status, account_id: sub.account_id ?? null, notes: sub.notes ?? '',
+    } : { billing_cycle: 'monthly', status: 'active', currency: userCurrency, next_billing_date: format(new Date(), 'yyyy-MM-dd'), account_id: null },
   })
 
   const status = watch('status')
+  const accountId = watch('account_id')
 
   const onSubmit = async (data: SubscriptionInput) => {
     setIsLoading(true)
     const user = useAuthStore.getState().user
     if (!user) { toast.error('Not authenticated'); setIsLoading(false); return }
-    const payload = { ...data, website_url: data.website_url || null }
+    const payload = { ...data, website_url: data.website_url || null, account_id: data.account_id || null }
     if (sub) {
       const { error } = await supabase.from('subscriptions').update(payload).eq('id', sub.id)
       if (error) { toast.error(error.message); setIsLoading(false); return }
@@ -417,25 +422,19 @@ function SubscriptionForm({ sub, onSuccess, onCancel, onDelete }: SubscriptionFo
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div className="space-y-2">
         <Label>Service Name</Label>
-        <Input placeholder="e.g., Netflix, Spotify" {...register('name')} />
+        <Input placeholder="e.g., Netflix, Spotify, Loan installment" {...register('name')} />
         {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label>Amount</Label>
-          <div className="flex items-stretch overflow-hidden rounded-xl border border-input bg-background focus-within:ring-2 focus-within:ring-ring/50 focus-within:border-ring transition-all">
-            <span className="flex items-center px-3 text-sm font-semibold text-muted-foreground bg-muted/50 border-r border-input shrink-0 select-none min-w-[2.5rem] justify-center">
-              {currencySymbol}
-            </span>
-            <input
-              type="number"
-              inputMode="decimal"
-              step="0.01"
-              placeholder="0.00"
-              className="flex-1 px-3 py-2 text-base font-semibold bg-transparent outline-none placeholder:text-muted-foreground/50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              {...register('amount', { valueAsNumber: true })}
-            />
-          </div>
+          <AmountInput
+            value={watch('amount') || 0}
+            onChange={v => setValue('amount', v, { shouldValidate: true })}
+            currency={watch('currency') || userCurrency}
+            currencySymbol={currencySymbol}
+            placeholder="0"
+          />
           {errors.amount && <p className="text-xs text-destructive">{errors.amount.message}</p>}
         </div>
         <div className="space-y-2">
@@ -455,6 +454,33 @@ function SubscriptionForm({ sub, onSuccess, onCancel, onDelete }: SubscriptionFo
         <Label>Next Billing Date</Label>
         <Input type="date" {...register('next_billing_date')} />
       </div>
+
+      {/* Pre-linked account — auto-used when marking as paid */}
+      {accounts.length > 0 && (
+        <div className="space-y-2">
+          <Label>Pay from account <span className="text-muted-foreground font-normal text-xs">(optional)</span></Label>
+          <div className="flex gap-2 flex-wrap">
+            {accounts.map(acc => (
+              <button
+                key={acc.id}
+                type="button"
+                onClick={() => setValue('account_id', accountId === acc.id ? null : acc.id)}
+                className={cn(
+                  'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all',
+                  accountId === acc.id
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border text-muted-foreground'
+                )}
+              >
+                <div className="w-2 h-2 rounded-full bg-current opacity-60" />
+                {acc.name}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">When set, &quot;Mark as Paid&quot; will automatically use this account</p>
+        </div>
+      )}
+
       <div className="space-y-2">
         <Label>Status</Label>
         <Select value={status} onValueChange={(v) => setValue('status', v as SubscriptionInput['status'])}>

@@ -2,32 +2,32 @@
 
 import Link from 'next/link'
 import { PiggyBank, Target, CreditCard, Repeat2, Calendar, Users, ListChecks, ShoppingCart, Settings, Bell, LogOut } from 'lucide-react'
-import { useAuth } from '@/hooks/use-auth'
+import { useAuthStore } from '@/store/auth.store'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 
 const SECTIONS = [
   {
     title: 'Finance',
     items: [
-      { href: '/budgets', icon: PiggyBank, label: 'Budgets', color: '#22C55E', bg: '#22C55E20' },
-      { href: '/goals', icon: Target, label: 'Goals', color: '#3B82F6', bg: '#3B82F620' },
-      { href: '/subscriptions', icon: CreditCard, label: 'Subscriptions', color: '#8B5CF6', bg: '#8B5CF620' },
-      { href: '/recurring', icon: Repeat2, label: 'Recurring', color: '#F59E0B', bg: '#F59E0B20' },
+      { href: '/budgets', icon: PiggyBank, label: 'Budgets', subtitle: 'Monthly limits', color: '#22C55E', bg: '#22C55E20' },
+      { href: '/goals', icon: Target, label: 'Goals', subtitle: 'Save towards targets', color: '#3B82F6', bg: '#3B82F620' },
+      { href: '/subscriptions', icon: CreditCard, label: 'Subscriptions', subtitle: 'Recurring bills', color: '#8B5CF6', bg: '#8B5CF620' },
+      { href: '/recurring', icon: Repeat2, label: 'Recurring', subtitle: 'Auto transactions', color: '#F59E0B', bg: '#F59E0B20' },
     ],
   },
   {
     title: 'Tools',
     items: [
-      { href: '/calendar', icon: Calendar, label: 'Calendar', color: '#EF4444', bg: '#EF444420' },
-      { href: '/family', icon: Users, label: 'Family', color: '#EC4899', bg: '#EC489920' },
-      { href: '/tasks', icon: ListChecks, label: 'Tasks', color: '#14B8A6', bg: '#14B8A620' },
-      { href: '/wishlist', icon: ShoppingCart, label: 'Wishlist', color: '#F97316', bg: '#F9731620' },
+      { href: '/calendar', icon: Calendar, label: 'Calendar', subtitle: 'Bills by date', color: '#EF4444', bg: '#EF444420' },
+      { href: '/family', icon: Users, label: 'Family', subtitle: 'Shared finances', color: '#EC4899', bg: '#EC489920' },
+      { href: '/tasks', icon: ListChecks, label: 'Tasks', subtitle: 'Financial to-dos', color: '#14B8A6', bg: '#14B8A620' },
+      { href: '/wishlist', icon: ShoppingCart, label: 'Wishlist', subtitle: 'Items to save for', color: '#F97316', bg: '#F9731620' },
     ],
   },
 ]
 
 export function MoreContent() {
-  const { profile, signOut } = useAuth()
+  const { profile } = useAuthStore()
 
   const initials = profile?.full_name
     ? profile.full_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
@@ -63,7 +63,10 @@ export function MoreContent() {
                 <div className="w-10 h-10 rounded-2xl flex items-center justify-center" style={{ backgroundColor: item.bg }}>
                   <item.icon className="w-5 h-5" style={{ color: item.color }} />
                 </div>
-                <span className="font-medium text-sm">{item.label}</span>
+                <div>
+                  <p className="font-medium text-sm">{item.label}</p>
+                  <p className="text-[11px] text-muted-foreground">{item.subtitle}</p>
+                </div>
               </Link>
             ))}
           </div>
@@ -82,13 +85,13 @@ export function MoreContent() {
             <Settings className="w-5 h-5 text-muted-foreground" />
             <span className="font-medium text-sm">Settings</span>
           </Link>
-          <button
-            className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-card border border-border/50 shadow-sm active:bg-muted/50 transition-colors text-left cursor-pointer"
-            onClick={signOut}
+          <a
+            href="/auth/signout"
+            className="flex items-center gap-3 p-3.5 rounded-2xl bg-card border border-border/50 shadow-sm active:bg-muted/50 transition-colors cursor-pointer"
           >
             <LogOut className="w-5 h-5 text-destructive" />
             <span className="font-medium text-sm text-destructive">Sign Out</span>
-          </button>
+          </a>
         </div>
       </div>
     </div>

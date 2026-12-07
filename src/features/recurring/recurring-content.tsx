@@ -15,6 +15,7 @@ import { recurringTransactionSchema, type RecurringTransactionInput } from '@/li
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { AmountInput } from '@/components/ui/amount-input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -197,19 +198,13 @@ function RecurringForm({ onSuccess, onCancel }: RecurringFormProps) {
       </div>
       <div className="space-y-2">
         <Label>Amount</Label>
-        <div className="flex items-stretch overflow-hidden rounded-xl border border-input bg-background focus-within:ring-2 focus-within:ring-ring/50 focus-within:border-ring transition-all">
-          <span className="flex items-center px-3 text-sm font-semibold text-muted-foreground bg-muted/50 border-r border-input shrink-0 select-none min-w-[2.5rem] justify-center">
-            {currencySymbol}
-          </span>
-          <input
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            placeholder="0.00"
-            className="flex-1 px-3 py-2 text-base font-semibold bg-transparent outline-none placeholder:text-muted-foreground/50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-            {...register('amount', { valueAsNumber: true })}
-          />
-        </div>
+        <AmountInput
+          value={watch('amount') || 0}
+          onChange={v => setValue('amount', v, { shouldValidate: true })}
+          currency={watch('currency') || userCurrencyCode}
+          currencySymbol={currencySymbol}
+          placeholder="0"
+        />
         {errors.amount && <p className="text-xs text-destructive">{errors.amount.message}</p>}
       </div>
       <div className="space-y-2">

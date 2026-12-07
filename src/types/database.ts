@@ -528,6 +528,7 @@ export type Database = {
           family_id: string | null
           category_id: string | null
           transaction_id: string | null
+          account_id: string | null
           name: string
           amount: number
           currency: string
@@ -550,6 +551,7 @@ export type Database = {
           family_id?: string | null
           category_id?: string | null
           transaction_id?: string | null
+          account_id?: string | null
           name: string
           amount: number
           currency?: string
@@ -572,6 +574,7 @@ export type Database = {
           family_id?: string | null
           category_id?: string | null
           transaction_id?: string | null
+          account_id?: string | null
           name?: string
           amount?: number
           currency?: string

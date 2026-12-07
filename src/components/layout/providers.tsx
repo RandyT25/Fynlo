@@ -29,7 +29,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
           if (!profileData) {
             const { error: upsertError } = await supabase
               .from('profiles')
-              .upsert({ id: session.user.id, email: session.user.email ?? session.user.id })
+              .upsert({ id: session.user.id, email: session.user.email ?? session.user.id, currency: 'IDR' })
             if (!mounted) return
             if (!upsertError) {
               const { data: created } = await supabase

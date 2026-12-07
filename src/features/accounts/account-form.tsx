@@ -55,7 +55,9 @@ export function AccountForm({ account, presetType, onSuccess, onCancel }: Accoun
   const [originalAmount, setOriginalAmount] = useState<number | ''>(
     account?.original_balance ?? ''
   )
-  const [alreadyPaid, setAlreadyPaid] = useState<number | ''>('')
+  const [currentOwed, setCurrentOwed] = useState<number | ''>(
+    account?.balance ?? ''
+  )
   const userCurrency = useCurrency()
   const currencySymbol = useCurrencySymbol()
   const supabase = getDataClient()
@@ -96,9 +98,9 @@ export function AccountForm({ account, presetType, onSuccess, onCancel }: Accoun
       if (error) { toast.error(error.message); setIsLoading(false); return }
       toast.success('Account updated')
     } else {
-      // For loans: balance = original - already paid. For others: use the balance field directly.
-      const startingBalance = isLoanType && originalAmount !== ''
-        ? (originalAmount as number) - (alreadyPaid !== '' ? (alreadyPaid as number) : 0)
+      // For loans: balance = what they currently owe. For others: use the balance field directly.
+      const startingBalance = isLoanType && currentOwed !== ''
+        ? (currentOwed as number)
         : data.balance
 
       const { error } = await supabase.from('accounts').insert({
@@ -224,9 +226,22 @@ export function AccountForm({ account, presetType, onSuccess, onCancel }: Accoun
       {!account ? (
         isLiability ? (
           <div className="space-y-3">
-            {/* Original loan amount */}
+            {/* Current balance owed */}
             <div className="space-y-2">
-              <Label>Total Loan Amount</Label>
+              <Label>How much do you still owe?</Label>
+              <AmountInput
+                value={currentOwed === '' ? 0 : (currentOwed as number)}
+                onChange={v => setCurrentOwed(v || '')}
+                currency={selectedCurrency}
+                currencySymbol={currencySymbol}
+                placeholder="0"
+              />
+              <p className="text-xs text-muted-foreground">Enter the remaining balance you still need to pay</p>
+            </div>
+
+            {/* Original loan amount (optional, for progress tracking) */}
+            <div className="space-y-2">
+              <Label>Original loan total <span className="font-normal text-muted-foreground">(optional)</span></Label>
               <AmountInput
                 value={originalAmount === '' ? 0 : (originalAmount as number)}
                 onChange={v => setOriginalAmount(v || '')}
@@ -234,31 +249,8 @@ export function AccountForm({ account, presetType, onSuccess, onCancel }: Accoun
                 currencySymbol={currencySymbol}
                 placeholder="0"
               />
-              <p className="text-xs text-muted-foreground">The full amount of the loan (e.g. 10.000.000)</p>
+              <p className="text-xs text-muted-foreground">Set this to see how much you&apos;ve paid off so far</p>
             </div>
-
-            {/* Already paid */}
-            <div className="space-y-2">
-              <Label>Amount Already Paid <span className="font-normal text-muted-foreground">(optional)</span></Label>
-              <AmountInput
-                value={alreadyPaid === '' ? 0 : (alreadyPaid as number)}
-                onChange={v => setAlreadyPaid(v || '')}
-                currency={selectedCurrency}
-                currencySymbol={currencySymbol}
-                placeholder="0"
-              />
-              <p className="text-xs text-muted-foreground">How much you&apos;ve paid so far before tracking in Fynlo</p>
-            </div>
-
-            {/* Computed summary */}
-            {originalAmount !== '' && (
-              <div className="flex items-center justify-between py-2.5 px-3 rounded-xl bg-destructive/8 border border-destructive/20">
-                <p className="text-sm text-muted-foreground">Remaining balance</p>
-                <p className="text-sm font-bold text-destructive">
-                  {formatCurrency((originalAmount as number) - (alreadyPaid !== '' ? (alreadyPaid as number) : 0), selectedCurrency)}
-                </p>
-              </div>
-            )}
 
             {/* hidden to satisfy schema — actual balance computed in onSubmit */}
             <input type="hidden" {...register('balance', { valueAsNumber: true })} />

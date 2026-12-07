@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Budgets' }
 
 export default function BudgetsPage() {
   return (
-    <AppLayout title="Budgets">
+    <AppLayout title="Budgets" showBack>
       <BudgetsContent />
     </AppLayout>
   )

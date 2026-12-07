@@ -18,9 +18,34 @@
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ],
   "shortcuts": [
-    { "name": "Home", "url": "/dashboard" },
-    { "name": "Add Transaction", "url": "/transactions" },
-    { "name": "Accounts", "url": "/accounts" }
+    {
+      "name": "Dashboard",
+      "short_name": "Home",
+      "description": "View your balance and recent activity",
+      "url": "/dashboard",
+      "icons": [{ "src": "/icons/shortcut-home.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Add Expense",
+      "short_name": "Expense",
+      "description": "Record a new expense quickly",
+      "url": "/transactions",
+      "icons": [{ "src": "/icons/shortcut-expense.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Add Income",
+      "short_name": "Income",
+      "description": "Record money coming in",
+      "url": "/transactions",
+      "icons": [{ "src": "/icons/shortcut-income.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Accounts",
+      "short_name": "Wallet",
+      "description": "View your accounts and balances",
+      "url": "/accounts",
+      "icons": [{ "src": "/icons/shortcut-accounts.png", "sizes": "96x96", "type": "image/png" }]
+    }
   ],
   "categories": ["finance", "productivity"]
 }

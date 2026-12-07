@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Calendar' }
 
 export default function CalendarPage() {
   return (
-    <AppLayout title="Calendar">
+    <AppLayout title="Calendar" showBack>
       <CalendarContent />
     </AppLayout>
   )

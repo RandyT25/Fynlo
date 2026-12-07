@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { AmountInput } from '@/components/ui/amount-input'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -34,7 +35,7 @@ export function GoalsContent() {
   const [showForm, setShowForm] = useState(false)
   const [editGoal, setEditGoal] = useState<Goal | null>(null)
   const [contributeGoal, setContributeGoal] = useState<Goal | null>(null)
-  const [contributeAmount, setContributeAmount] = useState('')
+  const [contributeAmount, setContributeAmount] = useState(0)
   const [contributeLoading, setContributeLoading] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Goal | null>(null)
   const currency = useCurrency()
@@ -64,7 +65,7 @@ export function GoalsContent() {
 
   const addContribution = async () => {
     if (!contributeGoal) return
-    const amount = parseFloat(contributeAmount)
+    const amount = contributeAmount
     if (!amount || amount <= 0) { toast.error('Enter a valid amount'); return }
     setContributeLoading(true)
     const newAmount = contributeGoal.current_amount + amount
@@ -76,7 +77,7 @@ export function GoalsContent() {
     if (error) { toast.error(error.message) } else {
       toast.success(isCompleted ? '🎉 Goal reached!' : 'Contribution added')
       setContributeGoal(null)
-      setContributeAmount('')
+      setContributeAmount(0)
       fetchGoals()
     }
     setContributeLoading(false)
@@ -149,7 +150,7 @@ export function GoalsContent() {
                     </button>
                     {!goal.is_completed && (
                       <button
-                        onClick={() => { setContributeGoal(goal); setContributeAmount('') }}
+                        onClick={() => { setContributeGoal(goal); setContributeAmount(0) }}
                         className="w-8 h-8 rounded-full flex items-center justify-center active:opacity-70"
                         style={{ backgroundColor: goal.color }}
                       >
@@ -202,7 +203,7 @@ export function GoalsContent() {
       </Sheet>
 
       {/* Quick contribution sheet */}
-      <Sheet open={!!contributeGoal} onOpenChange={open => { if (!open) { setContributeGoal(null); setContributeAmount('') } }}>
+      <Sheet open={!!contributeGoal} onOpenChange={open => { if (!open) { setContributeGoal(null); setContributeAmount(0) } }}>
         <SheetContent side="bottom" className="rounded-t-3xl p-0">
           <SheetHeader className="px-4 pt-4 pb-3 border-b border-border/30">
             <SheetTitle>Add to Goal</SheetTitle>
@@ -227,21 +228,13 @@ export function GoalsContent() {
 
                 <div className="space-y-2">
                   <Label>How much are you adding?</Label>
-                  <div className="flex items-stretch overflow-hidden rounded-xl border border-input bg-background focus-within:ring-2 focus-within:ring-ring/50 focus-within:border-ring transition-all">
-                    <span className="flex items-center px-3 text-sm font-semibold text-muted-foreground bg-muted/50 border-r border-input shrink-0 select-none min-w-[2.5rem] justify-center">
-                      {currencySymbol}
-                    </span>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      step="0.01"
-                      placeholder="0"
-                      value={contributeAmount}
-                      onChange={e => setContributeAmount(e.target.value)}
-                      className="flex-1 px-3 py-3 text-xl font-bold bg-transparent outline-none placeholder:text-muted-foreground/50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                      autoFocus
-                    />
-                  </div>
+                  <AmountInput
+                    value={contributeAmount}
+                    onChange={setContributeAmount}
+                    currency={currency}
+                    currencySymbol={currencySymbol}
+                    placeholder="0"
+                  />
                 </div>
 
                 <Button
@@ -342,36 +335,24 @@ function GoalForm({ goal, onSuccess, onCancel }: GoalFormProps) {
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label>Target Amount</Label>
-          <div className="flex items-stretch overflow-hidden rounded-xl border border-input bg-background focus-within:ring-2 focus-within:ring-ring/50 focus-within:border-ring transition-all">
-            <span className="flex items-center px-3 text-sm font-semibold text-muted-foreground bg-muted/50 border-r border-input shrink-0 select-none min-w-[2.5rem] justify-center">
-              {currencySymbol}
-            </span>
-            <input
-              type="number"
-              inputMode="decimal"
-              step="0.01"
-              placeholder="0.00"
-              className="flex-1 px-3 py-2 text-base font-semibold bg-transparent outline-none placeholder:text-muted-foreground/50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              {...register('target_amount', { valueAsNumber: true })}
-            />
-          </div>
+          <AmountInput
+            value={watch('target_amount') || 0}
+            onChange={v => setValue('target_amount', v, { shouldValidate: true })}
+            currency={userCurrency}
+            currencySymbol={currencySymbol}
+            placeholder="0"
+          />
           {errors.target_amount && <p className="text-xs text-destructive">{errors.target_amount.message}</p>}
         </div>
         <div className="space-y-2">
           <Label>Current Amount</Label>
-          <div className="flex items-stretch overflow-hidden rounded-xl border border-input bg-background focus-within:ring-2 focus-within:ring-ring/50 focus-within:border-ring transition-all">
-            <span className="flex items-center px-3 text-sm font-semibold text-muted-foreground bg-muted/50 border-r border-input shrink-0 select-none min-w-[2.5rem] justify-center">
-              {currencySymbol}
-            </span>
-            <input
-              type="number"
-              inputMode="decimal"
-              step="0.01"
-              placeholder="0.00"
-              className="flex-1 px-3 py-2 text-base font-semibold bg-transparent outline-none placeholder:text-muted-foreground/50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              {...register('current_amount', { valueAsNumber: true })}
-            />
-          </div>
+          <AmountInput
+            value={watch('current_amount') || 0}
+            onChange={v => setValue('current_amount', v, { shouldValidate: true })}
+            currency={userCurrency}
+            currencySymbol={currencySymbol}
+            placeholder="0"
+          />
         </div>
       </div>
 

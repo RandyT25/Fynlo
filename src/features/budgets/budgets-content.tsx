@@ -1,13 +1,14 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, PiggyBank, AlertCircle, CheckCircle2, ChevronRight, Receipt } from 'lucide-react'
+import { Plus, PiggyBank, AlertCircle, CheckCircle2, ChevronRight, Pencil } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { format, startOfMonth, endOfMonth } from 'date-fns'
 import { toast } from 'sonner'
 import { useCurrency } from '@/hooks/use-currency'
 import { useCurrencySymbol } from '@/hooks/use-currency-symbol'
 import { useCategories } from '@/hooks/use-categories'
+import { useAccounts } from '@/hooks/use-accounts'
 import { getDataClient } from '@/lib/supabase/any-client'
 import { useAuthStore } from '@/store/auth.store'
 import { budgetSchema, type BudgetInput } from '@/lib/validations/budget'
@@ -17,10 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { TransactionForm } from '@/features/transactions/transaction-form'
 import { AmountInput } from '@/components/ui/amount-input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
 import { EmptyState } from '@/components/shared/empty-state'
 import { LoadingPage } from '@/components/shared/loading-spinner'
 import { formatCurrency } from '@/lib/utils/format'
@@ -38,11 +36,15 @@ export function BudgetsContent() {
   const [budgets, setBudgets] = useState<BudgetWithMeta[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const { categories } = useCategories()
+  const { accounts } = useAccounts()
   const [showForm, setShowForm] = useState(false)
   const [editBudget, setEditBudget] = useState<Budget | null>(null)
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
-  const [addTxnBudget, setAddTxnBudget] = useState<BudgetWithMeta | null>(null)
+  const [addToBudget, setAddToBudget] = useState<BudgetWithMeta | null>(null)
+  const [addAmount, setAddAmount] = useState(0)
+  const [addAccountId, setAddAccountId] = useState('')
+  const [addLoading, setAddLoading] = useState(false)
   const currency = useCurrency()
+  const currencySymbol = useCurrencySymbol()
   const supabase = getDataClient()
 
   const fetchData = useCallback(async () => {
@@ -75,6 +77,40 @@ export function BudgetsContent() {
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (authLoading) return; if (!user) { setIsLoading(false); return }; fetchData() }, [fetchData, authLoading, user?.id])
+
+  const openAddToBudget = (budget: BudgetWithMeta) => {
+    setAddAmount(0)
+    setAddAccountId(accounts[0]?.id ?? '')
+    setAddToBudget(budget)
+  }
+
+  const logSpending = async () => {
+    if (!addToBudget || !addAccountId) { toast.error('Select an account'); return }
+    const amount = addAmount
+    if (!amount || amount <= 0) { toast.error('Enter a valid amount'); return }
+    setAddLoading(true)
+    const userState = useAuthStore.getState().user
+    if (!userState) { setAddLoading(false); return }
+
+    const { error } = await supabase.from('transactions').insert({
+      user_id: userState.id,
+      account_id: addAccountId,
+      type: 'expense',
+      amount,
+      currency,
+      description: addToBudget.category?.name ?? addToBudget.name,
+      category_id: addToBudget.category_id ?? null,
+      date: format(new Date(), 'yyyy-MM-dd'),
+      tags: [],
+      is_reconciled: false,
+    })
+
+    if (error) { toast.error(error.message); setAddLoading(false); return }
+    toast.success('Spending logged')
+    setAddToBudget(null)
+    setAddLoading(false)
+    fetchData()
+  }
 
   const totalBudgeted = budgets.reduce((s, b) => s + b.amount, 0)
   const totalSpent = budgets.reduce((s, b) => s + b.spent, 0)
@@ -124,45 +160,51 @@ export function BudgetsContent() {
             return (
               <motion.div key={budget.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
                 <div className="bg-card card-elevated rounded-3xl p-4">
-                  {/* Tappable budget info — opens edit */}
-                  <div
-                    className="active:opacity-70 transition-opacity cursor-pointer"
-                    onClick={() => { setEditBudget(budget); setShowForm(true) }}
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-2xl flex items-center justify-center" style={{ backgroundColor: `${barColor}22` }}>
-                          {isOver ? <AlertCircle className="w-5 h-5 text-destructive" /> : <CheckCircle2 className="w-5 h-5" style={{ color: barColor }} />}
-                        </div>
-                        <div>
-                          <p className="font-semibold text-sm">{budget.category?.name ?? budget.name}</p>
-                          <p className="text-xs text-muted-foreground capitalize">{budget.period}</p>
-                        </div>
+                  {/* Header row: icon + name + edit + add buttons */}
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: `${barColor}22` }}>
+                        {isOver ? <AlertCircle className="w-5 h-5 text-destructive" /> : <CheckCircle2 className="w-5 h-5" style={{ color: barColor }} />}
                       </div>
-                      <div className="text-right">
-                        <p className="font-bold text-sm">{formatCurrency(budget.spent, currency)}</p>
-                        <p className="text-xs text-muted-foreground">/ {formatCurrency(budget.amount, currency)}</p>
+                      <div>
+                        <p className="font-semibold text-sm">{budget.category?.name ?? budget.name}</p>
+                        <p className="text-xs text-muted-foreground capitalize">{budget.period}</p>
                       </div>
                     </div>
-                    <div className="h-2 bg-muted rounded-full overflow-hidden">
-                      <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(budget.utilization, 100)}%`, backgroundColor: barColor }} />
-                    </div>
-                    <div className="flex justify-between mt-1.5">
-                      <span className="text-[11px] text-muted-foreground">{Math.round(Math.min(budget.utilization, 100))}% used</span>
-                      <span className={cn('text-[11px] font-medium', remaining >= 0 ? 'text-green-500' : 'text-destructive')}>
-                        {remaining >= 0 ? `${formatCurrency(remaining, currency)} left` : `${formatCurrency(Math.abs(remaining), currency)} over`}
-                      </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => { setEditBudget(budget); setShowForm(true) }}
+                        className="w-8 h-8 rounded-full bg-muted flex items-center justify-center active:bg-muted/70 transition-colors"
+                      >
+                        <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
+                      </button>
+                      <button
+                        onClick={() => openAddToBudget(budget)}
+                        className="w-8 h-8 rounded-full flex items-center justify-center active:opacity-70 transition-opacity"
+                        style={{ backgroundColor: barColor }}
+                      >
+                        <Plus className="w-4 h-4 text-white" />
+                      </button>
                     </div>
                   </div>
 
-                  {/* Add transaction button */}
-                  <button
-                    className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 rounded-2xl bg-primary/10 active:bg-primary/20 transition-colors text-primary text-xs font-semibold"
-                    onClick={(e) => { e.stopPropagation(); setAddTxnBudget(budget) }}
-                  >
-                    <Receipt className="w-3.5 h-3.5" />
-                    Add Transaction
-                  </button>
+                  {/* Amounts */}
+                  <div className="flex items-center justify-between text-sm mb-2">
+                    <span className="font-semibold" style={{ color: barColor }}>{formatCurrency(budget.spent, currency)}</span>
+                    <span className="text-muted-foreground text-xs">
+                      {Math.round(Math.min(budget.utilization, 100))}% · {formatCurrency(budget.amount, currency)}
+                    </span>
+                  </div>
+
+                  {/* Progress bar */}
+                  <div className="h-2 bg-muted rounded-full overflow-hidden">
+                    <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(budget.utilization, 100)}%`, backgroundColor: barColor }} />
+                  </div>
+
+                  {/* Remaining label */}
+                  <p className={cn('text-[11px] font-medium mt-1.5 text-right', remaining >= 0 ? 'text-green-500' : 'text-destructive')}>
+                    {remaining >= 0 ? `${formatCurrency(remaining, currency)} left` : `${formatCurrency(Math.abs(remaining), currency)} over`}
+                  </p>
                 </div>
               </motion.div>
             )
@@ -193,22 +235,73 @@ export function BudgetsContent() {
         </SheetContent>
       </Sheet>
 
-      {/* Add transaction for a specific budget */}
-      <Sheet open={!!addTxnBudget} onOpenChange={open => { if (!open) setAddTxnBudget(null) }}>
-        <SheetContent side="bottom" className="h-[92dvh] rounded-t-3xl flex flex-col gap-0 p-0">
-          <SheetHeader className="px-4 pt-4 pb-3 shrink-0 border-b border-border/30">
-            <SheetTitle>Add Transaction — {addTxnBudget?.category?.name ?? addTxnBudget?.name}</SheetTitle>
+      {/* Quick Add Budget spending sheet */}
+      <Sheet open={!!addToBudget} onOpenChange={open => { if (!open) setAddToBudget(null) }}>
+        <SheetContent side="bottom" className="rounded-t-3xl p-0">
+          <SheetHeader className="px-4 pt-4 pb-3 border-b border-border/30">
+            <SheetTitle>Add Budget — {addToBudget?.category?.name ?? addToBudget?.name}</SheetTitle>
           </SheetHeader>
-          <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-4">
-            {addTxnBudget && (
-              <TransactionForm
-                initialValues={{
-                  type: 'expense',
-                  category_id: addTxnBudget.category_id ?? undefined,
-                }}
-                onSuccess={() => { setAddTxnBudget(null); fetchData() }}
-                onCancel={() => setAddTxnBudget(null)}
-              />
+          <div className="px-4 pt-5 pb-8 space-y-5">
+            {addToBudget && (
+              <>
+                {/* Budget summary */}
+                <div className="flex items-center gap-3 p-3 rounded-2xl bg-muted/50">
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-sm truncate">{addToBudget.category?.name ?? addToBudget.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatCurrency(addToBudget.spent, currency)} spent · {formatCurrency(addToBudget.amount - addToBudget.spent, currency)} left
+                    </p>
+                  </div>
+                  <span className="text-sm font-bold" style={{ color: addToBudget.spent > addToBudget.amount ? '#EF4444' : addToBudget.utilization >= 80 ? '#F59E0B' : '#22C55E' }}>
+                    {Math.round(Math.min(addToBudget.utilization, 100))}%
+                  </span>
+                </div>
+
+                {/* Amount input */}
+                <div className="space-y-2">
+                  <Label>How much did you spend?</Label>
+                  <AmountInput
+                    value={addAmount}
+                    onChange={setAddAmount}
+                    currency={currency}
+                    currencySymbol={currencySymbol}
+                    placeholder="0"
+                  />
+                </div>
+
+                {/* Account picker */}
+                {accounts.length > 0 && (
+                  <div className="space-y-2">
+                    <Label>From account</Label>
+                    <div className="flex gap-2 flex-wrap">
+                      {accounts.filter(a => a.is_active && !['loan', 'credit_card'].includes(a.type)).map(acc => (
+                        <button
+                          key={acc.id}
+                          type="button"
+                          onClick={() => setAddAccountId(acc.id)}
+                          className={cn(
+                            'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all',
+                            addAccountId === acc.id
+                              ? 'border-primary bg-primary/10 text-primary'
+                              : 'border-border text-muted-foreground'
+                          )}
+                        >
+                          <div className="w-2 h-2 rounded-full bg-current opacity-60" />
+                          {acc.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <Button
+                  className="w-full h-12 rounded-2xl gradient-primary border-0 font-semibold"
+                  onClick={logSpending}
+                  disabled={addLoading || !addAmount || !addAccountId}
+                >
+                  {addLoading ? 'Saving…' : 'Add Budget'}
+                </Button>
+              </>
             )}
           </div>
         </SheetContent>
@@ -238,7 +331,6 @@ function BudgetForm({ budget, categories, onSuccess, onCancel }: BudgetFormProps
       : { period: 'monthly', start_date: format(startOfMonth(new Date()), 'yyyy-MM-dd'), rollover_enabled: false },
   })
 
-  const rollover = watch('rollover_enabled')
   const categoryId = watch('category_id')
 
   // Only show expense parent categories — budgets track spending
@@ -353,43 +445,16 @@ function BudgetForm({ budget, categories, onSuccess, onCancel }: BudgetFormProps
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label>Amount</Label>
-          <AmountInput
-            value={watch('amount') || 0}
-            onChange={v => setValue('amount', v, { shouldValidate: true })}
-            currency={currency}
-            currencySymbol={currencySymbol}
-            placeholder="0"
-          />
-          {errors.amount && <p className="text-xs text-destructive">{errors.amount.message}</p>}
-        </div>
-        <div className="space-y-2">
-          <Label>Period</Label>
-          <Select onValueChange={(v) => setValue('period', v as BudgetInput['period'])} defaultValue={budget?.period ?? 'monthly'}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="monthly">Monthly</SelectItem>
-              <SelectItem value="quarterly">Quarterly</SelectItem>
-              <SelectItem value="yearly">Yearly</SelectItem>
-              <SelectItem value="custom">Custom</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
       <div className="space-y-2">
-        <Label>Start Date</Label>
-        <Input type="date" {...register('start_date')} />
-      </div>
-
-      <div className="flex items-center justify-between py-2">
-        <div>
-          <p className="text-sm font-medium">Budget Rollover</p>
-          <p className="text-xs text-muted-foreground">Unused budget carries to next period</p>
-        </div>
-        <Switch checked={rollover} onCheckedChange={(v) => setValue('rollover_enabled', v)} />
+        <Label>Amount</Label>
+        <AmountInput
+          value={watch('amount') || 0}
+          onChange={v => setValue('amount', v, { shouldValidate: true })}
+          currency={currency}
+          currencySymbol={currencySymbol}
+          placeholder="0"
+        />
+        {errors.amount && <p className="text-xs text-destructive">{errors.amount.message}</p>}
       </div>
 
       <div className="sticky bottom-0 bg-background/98 backdrop-blur-sm flex gap-2 pt-3 pb-6 border-t border-border/20 mt-4">
